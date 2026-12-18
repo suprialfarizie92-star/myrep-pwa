@@ -6,25 +6,39 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="My REP" />
-  <meta name="theme-color" content="#0A84E3" />
+  <meta name="theme-color" content="#063F73" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="/logo.png" />
   <link rel="icon" type="image/png" href="/logo.png" />
   <title>My REP - Mobile</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/@simplewebauthn/browser@10.0.0/dist/bundle/index.umd.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root {
-      --primary: #0A84E3;
-      --primary-dark: #0766B3;
-      --bg: #F1F5F9;
+      --navy: #063F73;
+      --navy-dark: #042D52;
+      --blue: #0A7FD6;
+      --blue-soft: #E8F2FC;
+      --bg: #F2F5F9;
       --card: #FFFFFF;
       --text: #0F172A;
       --muted: #64748B;
+      --border: #E2E8F0;
       --success: #16A34A;
       --warn: #EA580C;
       --danger: #DC2626;
-      --border: #CBD5E1;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+    body.dark {
+      --bg: #0F172A;
+      --card: #1E293B;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --border: #334155;
+      --blue-soft: #1E3A5F;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -32,150 +46,35 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 84px;
+      overflow-x: hidden;
     }
-    .header {
-      background: var(--primary);
-      color: #fff;
-      padding: calc(env(safe-area-inset-top) + 14px) 16px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
-    }
-    .header h1 { margin: 0; font-size: 18px; font-weight: 700; }
-    .container { padding: 14px; max-width: 520px; margin: 0 auto; }
-    .card {
-      background: var(--card);
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 12px;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
-      border: 1px solid #E2E8F0;
-    }
-    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
-    input, select, textarea {
-      width: 100%;
-      padding: 12px;
-      border-radius: 10px;
-      border: 1.5px solid var(--border);
-      background: #FFFFFF;
-      color: #000000;
-      font-size: 15px;
-      margin-bottom: 12px;
-    }
-    input:focus, select:focus { outline: none; border-color: var(--primary); }
-    .pwd-wrap { position: relative; }
-    .pwd-wrap input { padding-right: 48px; }
-    .pwd-toggle {
-      position: absolute;
-      right: 10px;
-      top: 10px;
-      background: none;
-      border: none;
-      color: var(--primary);
-      font-weight: 600;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    .btn {
-      width: 100%;
-      padding: 14px;
-      border: none;
-      border-radius: 12px;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-success { background: var(--success); color: #fff; }
-    .btn-danger { background: var(--danger); color: #fff; }
-    .btn-outline { background: #fff; color: var(--primary); border: 1.5px solid var(--primary); }
-    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .row { display: flex; gap: 10px; }
-    .row > * { flex: 1; }
-    .profile-head { display: flex; align-items: center; gap: 14px; }
-    .avatar {
-      width: 64px;
-      height: 64px;
-      border-radius: 50%;
-      object-fit: cover;
-      border: 2px solid var(--primary);
-      background: #E2E8F0;
-      flex-shrink: 0;
-    }
-    .badge {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      color: #fff;
-    }
-    .status-box {
-      padding: 12px;
-      border-radius: 10px;
-      font-size: 13.5px;
-      margin-top: 10px;
-      background: #F8FAFC;
-      border: 1px solid #CBD5E1;
-    }
-    .nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: #FFFFFF;
-      border-top: 1px solid #CBD5E1;
-      display: flex;
-      padding: 8px 0 calc(env(safe-area-inset-bottom) + 8px);
-      z-index: 30;
-    }
-    .nav button {
-      flex: 1;
-      background: none;
-      border: none;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      cursor: pointer;
-    }
-    .nav button.active { color: var(--primary); }
     .hidden { display: none !important; }
+
+    /* TOAST */
     .toast {
       position: fixed;
-      top: 76px;
+      top: calc(env(safe-area-inset-top) + 64px);
       left: 50%;
       transform: translateX(-50%);
       background: #0F172A;
       color: #fff;
-      padding: 10px 16px;
-      border-radius: 10px;
+      padding: 10px 18px;
+      border-radius: 12px;
       font-size: 13px;
-      z-index: 100;
+      font-weight: 600;
+      z-index: 9999;
       max-width: 90%;
       text-align: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
     }
 
-    
+    /* LOGIN SCREEN */
     .login-screen {
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       background: #F4F7FA;
-      position: relative;
-      overflow-x: hidden;
+      color: #0F172A;
     }
     .login-hero {
       background: linear-gradient(155deg, #043B6E 0%, #095C9E 55%, #0D73C7 100%);
@@ -190,208 +89,330 @@
     .login-hero::before {
       content: "";
       position: absolute;
-      width: 220px;
-      height: 220px;
+      width: 220px; height: 220px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.06);
-      top: -60px;
-      right: -60px;
-    }
-    .login-hero::after {
-      content: "";
-      position: absolute;
-      width: 140px;
-      height: 140px;
-      border-radius: 50%;
-      background: rgba(0, 0, 0, 0.08);
-      bottom: -30px;
-      left: -40px;
+      background: rgba(255,255,255,0.06);
+      top: -60px; right: -60px;
     }
     .login-version {
       position: absolute;
       top: calc(env(safe-area-inset-top) + 14px);
       right: 16px;
-      font-size: 11.5px;
-      font-weight: 600;
+      font-size: 11.5px; font-weight: 600;
       color: rgba(255,255,255,0.92);
       background: rgba(255,255,255,0.14);
       border: 1px solid rgba(255,255,255,0.32);
-      padding: 4px 12px;
-      border-radius: 999px;
-      z-index: 2;
+      padding: 4px 12px; border-radius: 999px;
     }
     .login-logo-wrap {
-      width: 116px;
-      height: 116px;
-      margin: 26px auto 16px;
+      width: 112px; height: 112px;
+      margin: 24px auto 14px;
       background: #FFFFFF;
       border-radius: 26px;
       padding: 10px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      z-index: 2;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.24);
+      display: flex; align-items: center; justify-content: center;
     }
-    .login-logo-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-    .login-hero h2 {
-      margin: 0;
-      font-size: 19px;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      position: relative;
-      z-index: 2;
-    }
+    .login-logo-wrap img { width: 100%; height: 100%; object-fit: contain; }
+    .login-hero h2 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: 0.4px; }
     .login-site-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 10px;
-      padding: 5px 14px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px;
+      margin-top: 10px; padding: 5px 14px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 600;
       background: rgba(255,255,255,0.16);
       border: 1px solid rgba(255,255,255,0.32);
-      color: #FFFFFF;
-      position: relative;
-      z-index: 2;
     }
     .login-card {
       background: #FFFFFF;
       border-radius: 22px;
       padding: 26px 20px 22px;
-      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
-      max-width: 420px;
-      width: calc(100% - 32px);
+      box-shadow: 0 10px 28px rgba(15,23,42,0.08);
+      max-width: 420px; width: calc(100% - 32px);
       margin: -38px auto 0;
-      position: relative;
-      z-index: 3;
+      position: relative; z-index: 3;
     }
-    .login-greet {
-      text-align: center;
-      color: #064073;
-      font-size: 20px;
-      font-weight: 800;
-      margin: 0 0 6px;
-    }
-    .login-sub {
-      text-align: center;
-      color: #64748B;
-      font-size: 12.5px;
-      line-height: 1.4;
-      margin: 0 0 22px;
-      min-height: 35px;
-    }
-    .input-group {
-      position: relative;
-      margin-bottom: 14px;
-    }
+    .login-greet { text-align: center; color: #064073; font-size: 20px; font-weight: 800; margin: 0 0 6px; }
+    .login-sub { text-align: center; color: #64748B; font-size: 12.5px; line-height: 1.4; margin: 0 0 20px; min-height: 35px; }
+    .input-group { position: relative; margin-bottom: 14px; }
     .input-group .inp-icon {
-      position: absolute;
-      left: 14px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: #0A4D86;
-      display: flex;
-      align-items: center;
-      pointer-events: none;
+      position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+      color: #0A4D86; display: flex; align-items: center; pointer-events: none;
     }
     .input-group input {
-      margin-bottom: 0;
-      padding: 14px 44px 14px 44px;
+      width: 100%; margin: 0;
+      padding: 14px 44px;
       background: #F8FAFC;
       border: 1.5px solid #E2E8F0;
       border-radius: 12px;
-      font-size: 14.5px;
-      color: #0F172A;
+      font-size: 14.5px; color: #0F172A;
     }
-    .input-group input:focus {
-      background: #FFFFFF;
-      border-color: #095C9E;
-    }
-    .input-group .pwd-eye {
-      position: absolute;
-      right: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: none;
-      border: none;
-      color: #64748B;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      padding: 4px;
+    .input-group input:focus { outline: none; background: #FFFFFF; border-color: #095C9E; }
+    .pwd-eye {
+      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; color: #64748B; cursor: pointer; display: flex; padding: 4px;
     }
     .remember-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin: 4px 0 20px;
-      font-size: 13.5px;
-      font-weight: 500;
-      color: #1E293B;
-      cursor: pointer;
+      display: flex; align-items: center; gap: 10px;
+      margin: 4px 0 18px; font-size: 13.5px; font-weight: 500; color: #1E293B; cursor: pointer;
     }
-    .remember-row input[type="checkbox"] {
-      width: 19px;
-      height: 19px;
-      margin: 0;
-      accent-color: #064073;
-      cursor: pointer;
+    .remember-row input { width: 18px; height: 18px; margin: 0; accent-color: #064073; }
+    .btn-navy {
+      width: 100%; padding: 14px; border: none; border-radius: 12px;
+      background: #063F73; color: #FFFFFF; font-size: 15px; font-weight: 700;
+      letter-spacing: 0.4px; cursor: pointer;
     }
-    .btn-login-navy {
-      width: 100%;
-      padding: 14px;
-      border: none;
-      border-radius: 12px;
-      background: #064073;
-      color: #FFFFFF;
-      font-size: 15px;
-      font-weight: 700;
-      letter-spacing: 0.6px;
-      cursor: pointer;
+    .btn-navy:disabled { opacity: 0.65; }
+    .btn-outline-navy {
+      width: 100%; padding: 12px; border-radius: 12px;
+      background: #FFFFFF; color: #063F73; border: 1.5px solid #063F73;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
     }
-    .btn-login-navy:active { background: #042E54; }
-    .btn-login-navy:disabled { opacity: 0.65; }
     .login-help {
-      display: block;
-      text-align: center;
-      margin-top: 18px;
-      color: #095C9E;
-      font-size: 13px;
-      font-weight: 600;
-      background: none;
-      border: none;
-      width: 100%;
-      cursor: pointer;
+      display: block; text-align: center; margin-top: 16px;
+      color: #095C9E; font-size: 13px; font-weight: 600;
+      background: none; border: none; width: 100%; cursor: pointer;
     }
     .login-footer {
-      text-align: center;
-      margin: auto 0 22px;
-      padding-top: 22px;
-      font-size: 12px;
-      font-weight: 600;
-      color: #64748B;
-      line-height: 1.5;
+      text-align: center; margin: auto 0 22px; padding-top: 20px;
+      font-size: 12px; font-weight: 600; color: #64748B; line-height: 1.5;
     }
+
+    /* APP TOP HEADER */
+    .app-header {
+      background: var(--navy);
+      color: #FFFFFF;
+      padding: calc(env(safe-area-inset-top) + 12px) 16px 14px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 40;
+    }
+    .app-header.blue { background: var(--blue); }
+    .app-header.purple { background: #5C6BC0; }
+    .app-header-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .hdr-title { font-size: 17px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hdr-sub { font-size: 11.5px; opacity: 0.85; font-weight: 500; }
+    .hdr-btn {
+      background: none; border: none; color: #FFFFFF;
+      width: 36px; height: 36px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .hdr-btn:active { background: rgba(255,255,255,0.16); }
+
+    /* MAIN CONTENT */
+    .page-body { padding: 14px 14px 104px; max-width: 520px; margin: 0 auto; }
+    .section-title { font-size: 14.5px; font-weight: 800; margin: 16px 2px 10px; color: var(--text); }
+    .card {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    /* SHIFT STATUS BANNER */
+    .shift-banner {
+      background: linear-gradient(135deg, #063F73 0%, #0D3559 100%);
+      border-radius: 18px;
+      padding: 14px;
+      color: #FFFFFF;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 20px rgba(6, 63, 115, 0.25);
+    }
+    .shift-banner-top { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+    .shift-dot { width: 9px; height: 9px; border-radius: 50%; background: #EF4444; }
+    .shift-dot.ok { background: #22C55E; }
+    .shift-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .shift-pill {
+      background: rgba(255,255,255,0.12);
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .shift-pill-label { font-size: 11px; opacity: 0.85; }
+    .shift-pill-val { font-size: 13px; font-weight: 800; margin-top: 2px; }
+
+    /* SEARCH BAR */
+    .search-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 14px;
+      margin-bottom: 6px;
+      box-shadow: var(--shadow);
+    }
+    .search-box input {
+      border: none; background: transparent; color: var(--text);
+      padding: 13px 0; width: 100%; font-size: 14px; outline: none;
+    }
+
+    /* MENU GRID */
+    .menu-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 6px; }
+    .menu-item {
+      display: flex; flex-direction: column; align-items: center;
+      text-align: center; cursor: pointer; position: relative;
+      background: none; border: none; padding: 2px; color: var(--text);
+    }
+    .menu-icon {
+      width: 52px; height: 52px; border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 6px;
+    }
+    .menu-label { font-size: 11.5px; font-weight: 600; line-height: 1.25; }
+    .badge-new {
+      position: absolute; top: -4px; right: 6px;
+      background: #DC2626; color: #fff; font-size: 9px; font-weight: 800;
+      padding: 2px 6px; border-radius: 999px;
+    }
+
+    /* BOTTOM NAV WITH FLOATING PIN */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      height: calc(64px + env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom);
+      display: grid; grid-template-columns: 1fr 1fr 74px 1fr 1fr;
+      align-items: center; z-index: 50;
+      box-shadow: 0 -4px 16px rgba(15,23,42,0.06);
+    }
+    .nav-btn {
+      background: none; border: none; color: #94A3B8;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; font-size: 10.5px; font-weight: 600; cursor: pointer; height: 100%;
+    }
+    .nav-btn.active { color: var(--blue); }
+    .nav-fab-wrap { display: flex; align-items: center; justify-content: center; position: relative; height: 100%; }
+    .nav-fab {
+      width: 58px; height: 58px; border-radius: 50%;
+      background: var(--blue); color: #FFFFFF;
+      border: 4px solid var(--bg);
+      box-shadow: 0 6px 18px rgba(10, 127, 214, 0.45);
+      display: flex; align-items: center; justify-content: center;
+      position: absolute; top: -22px; cursor: pointer;
+    }
+
+    /* GENERIC FORM */
+    .lbl { display: block; font-size: 12.5px; font-weight: 700; margin: 10px 0 5px; color: var(--text); }
+    .inp, .sel, .txt {
+      width: 100%; padding: 12px 13px; border-radius: 12px;
+      border: 1.5px solid var(--border); background: var(--card); color: var(--text);
+      font-size: 14px; outline: none;
+    }
+    .inp:focus, .sel:focus, .txt:focus { border-color: var(--blue); }
+
+    /* MAP ABSENSI */
+    .map-screen { position: relative; height: calc(100vh - 58px); overflow: hidden; }
+    #absenMap { width: 100%; height: 100%; z-index: 1; }
+    .map-top-card {
+      position: absolute; top: 10px; left: 12px; right: 12px; z-index: 10;
+      background: var(--card); border-radius: 16px; padding: 12px 14px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.16);
+    }
+    .toggle-inout {
+      display: grid; grid-template-columns: 1fr 1fr;
+      border: 1.5px solid var(--navy); border-radius: 999px; overflow: hidden; flex: 1;
+    }
+    .toggle-inout button {
+      padding: 8px 0; border: none; font-weight: 800; font-size: 13px;
+      background: var(--card); color: var(--navy); cursor: pointer;
+    }
+    .toggle-inout button.active { background: var(--navy); color: #fff; }
+    .map-bottom-card {
+      position: absolute; bottom: 14px; left: 12px; right: 12px; z-index: 10;
+      background: var(--card); border-radius: 18px; padding: 14px;
+      box-shadow: 0 -4px 24px rgba(0,0,0,0.18);
+    }
+
+    /* FTW DASHBOARD */
+    .ftw-info-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .ftw-chip {
+      background: var(--blue); color: #fff; border-radius: 12px; padding: 6px; text-align: center;
+    }
+    .ftw-chip-lbl { font-size: 11px; font-weight: 700; margin-bottom: 4px; }
+    .ftw-chip-val {
+      background: #fff; color: #0F172A; border-radius: 8px;
+      padding: 5px 4px; font-size: 12px; font-weight: 700;
+    }
+    .ftw-bar {
+      background: var(--blue); color: #fff; border-radius: 14px;
+      padding: 10px 12px; display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+    }
+    .ftw-bar-lbl { font-size: 13px; font-weight: 700; width: 112px; flex-shrink: 0; }
+    .ftw-bar-val {
+      background: #fff; color: #0F172A; border-radius: 10px;
+      padding: 8px 12px; flex: 1; text-align: center; font-weight: 800; font-size: 13px;
+    }
+    .tile-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+    .tile-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .tile-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px 8px; text-align: center; cursor: pointer; box-shadow: var(--shadow);
+      color: var(--text);
+    }
+    .tile-card-lbl { font-size: 11.5px; font-weight: 700; margin-top: 8px; line-height: 1.25; }
+
+    /* LIST ROW (PROFILE / INDUCTION / IPEAK) */
+    .list-group { background: var(--card); border-radius: 18px; border: 1px solid var(--border); overflow: hidden; box-shadow: var(--shadow); margin-bottom: 12px; }
+    .list-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+      cursor: pointer; background: transparent; width: 100%; border-left: none; border-right: none; border-top: none;
+      text-align: left; color: var(--text);
+    }
+    .list-row:last-child { border-bottom: none; }
+    .list-row-left { display: flex; align-items: center; gap: 14px; }
+    .list-row-title { font-size: 14px; font-weight: 700; }
+    .list-row-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    /* SWITCH TOGGLE */
+    .switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0;
+      background: #CBD5E1; border-radius: 999px; transition: .2s;
+    }
+    .slider::before {
+      content: ""; position: absolute; height: 20px; width: 20px; left: 3px; bottom: 3px;
+      background: white; border-radius: 50%; transition: .2s;
+    }
+    input:checked + .slider { background: var(--navy); }
+    input:checked + .slider::before { transform: translateX(20px); }
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6);
+      display: flex; align-items: center; justify-content: center;
+      padding: 18px; z-index: 200;
+    }
+    .modal-box {
+      background: var(--card); color: var(--text); border-radius: 20px;
+      padding: 20px; width: 100%; max-width: 390px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.3); max-height: 82vh; overflow-y: auto;
+    }
+    .modal-title { font-size: 17px; font-weight: 800; margin: 0 0 8px; }
+    .modal-list-item {
+      padding: 13px 10px; border-bottom: 1px solid var(--border);
+      font-weight: 600; font-size: 14px; cursor: pointer;
+    }
+    .badge {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; color: #fff;
+    }
+    .badge-soft-red { background: #FEE2E2; color: #DC2626; }
   </style>
 </head>
 <body>
 
-  <div id="topHeader" class="header hidden">
-    <h1 id="headerTitle">My REP</h1>
-    <button id="btnLogout" class="hidden" onclick="logout()" style="background:rgba(255,255,255,0.2);color:#fff;border:none;padding:6px 12px;border-radius:8px;font-weight:600;font-size:12px;">Keluar</button>
-  </div>
-
   <div id="toast" class="toast hidden"></div>
 
-  <!-- LOGIN VIEW -->
+  <!-- MODAL CONTAINER -->
+  <div id="modalBackdrop" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal()">
+    <div id="modalBox" class="modal-box"></div>
+  </div>
+
+  <!-- ==================== 1. LOGIN VIEW ==================== -->
   <div id="viewLogin" class="login-screen">
     <div class="login-hero">
       <div class="login-version">v1.0.0</div>
@@ -399,163 +420,460 @@
         <img src="/logo.png" alt="PT. REP" onerror="this.style.display='none'" />
       </div>
       <h2>PT. RYAN EKA PRATAMA</h2>
-      <div class="login-site-pill">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 010-5 2.5 2.5 0 010 5z"/></svg>
-        Site PAMA - IMM
-      </div>
+      <div class="login-site-pill">📍 Site PAMA - IMM</div>
     </div>
-
     <div class="login-card">
       <h3 id="loginGreeting" class="login-greet">Selamat Pagi!</h3>
       <p id="loginQuote" class="login-sub">Utamakan keselamatan, karena keluarga menanti di rumah.</p>
-
       <div class="input-group">
-        <span class="inp-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2"/><path d="M15 10h3M15 14h3M12 5V3"/></svg>
-        </span>
+        <span class="inp-icon">🪪</span>
         <input id="loginEmail" type="text" placeholder="NRP / NIK" autocomplete="username" />
       </div>
-
       <div class="input-group">
-        <span class="inp-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
-        </span>
+        <span class="inp-icon">🔒</span>
         <input id="loginPassword" type="password" placeholder="Kata Sandi" autocomplete="current-password" />
-        <button type="button" class="pwd-eye" onclick="togglePwdIcon('loginPassword', this)" aria-label="Lihat Kata Sandi">
-          <svg id="eyeSvg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0112 20C7 20 2.73 16.11 1 12a18.45 18.45 0 015.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c5 0 9.27 3.89 11 8a18.5 18.5 0 01-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-        </button>
+        <button type="button" class="pwd-eye" onclick="togglePwdIcon('loginPassword', this)">👁</button>
       </div>
-
       <label class="remember-row">
         <input id="rememberMe" type="checkbox" checked />
         <span>Simpan NRP &amp; kata sandi</span>
       </label>
-
-      <button id="btnDoLogin" class="btn-login-navy" onclick="doLogin()">MASUK</button>
-      <button id="btnBioLogin" type="button" class="btn-login-navy" style="margin-top:10px;background:#FFFFFF;color:#064073;border:1.5px solid #064073;display:flex;align-items:center;justify-content:center;gap:8px;" onclick="doBiometricLogin()">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>
-        Masuk dengan Face ID / Sidik Jari
+      <button id="btnDoLogin" class="btn-navy" onclick="doLogin()">MASUK</button>
+      <button id="btnBioLogin" type="button" class="btn-outline-navy" style="margin-top:10px;" onclick="doBiometricLogin()">
+        <span>🖐</span> Masuk dengan Face ID / Sidik Jari
       </button>
       <div id="loginErr" style="color:var(--danger);font-size:13px;margin-top:10px;text-align:center;"></div>
       <button type="button" class="login-help" onclick="alert('Hubungi Admin SHE / HRGA PT. REP Site PAMA - IMM untuk reset kata sandi atau bantuan login.')">Lupa kata sandi / butuh bantuan?</button>
     </div>
+    <div class="login-footer">PT. RYAN EKA PRATAMA<br/>Site PAMA - IMM</div>
+  </div>
 
-    <div class="login-footer">
-      PT. RYAN EKA PRATAMA<br/>
-      Site PAMA - IMM
+  <!-- ==================== 2. APP SHELL ==================== -->
+  <div id="viewApp" class="hidden">
+
+    <!-- HEADER -->
+    <div id="appHeader" class="app-header">
+      <div class="app-header-left">
+        <button id="btnBack" class="hdr-btn hidden" onclick="goBack()">←</button>
+        <div>
+          <div id="hdrTitle" class="hdr-title">My REP</div>
+          <div id="hdrSub" class="hdr-sub"></div>
+        </div>
+      </div>
+      <div id="hdrActions" style="display:flex;align-items:center;gap:4px;"></div>
     </div>
-  </div>
 
-  <!-- APP VIEW -->
-  <div id="viewApp" class="container hidden">
+    <!-- ===== PAGE: HOME ===== -->
+    <div id="pageHome" class="page-body">
+      <div class="shift-banner">
+        <div class="shift-banner-top">
+          <span>📅 Status Shift Hari Ini</span>
+          <span id="shiftStatusDot" class="shift-dot"></span>
+        </div>
+        <div class="shift-pills">
+          <div class="shift-pill"><div class="shift-pill-label">Absensi</div><div id="stAbsen" class="shift-pill-val">Belum</div></div>
+          <div class="shift-pill"><div class="shift-pill-label">FTW</div><div id="stFtw" class="shift-pill-val">Belum</div></div>
+          <div class="shift-pill"><div class="shift-pill-label">P2H</div><div id="stP2h" class="shift-pill-val">Belum</div></div>
+        </div>
+      </div>
 
-    <!-- TAB: PRESENSI -->
-    <section id="tabPresence">
-      <div class="card">
-        <div class="profile-head">
-          <img id="empPhoto" class="avatar" src="" alt="Foto" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22%2394a3b8%22><path d=%22M12 12a5 5 0 100-10 5 5 0 000 10zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5z%22/></svg>'" />
-          <div>
-            <div id="empName" style="font-weight:700;font-size:16px;">-</div>
-            <div id="empMeta" style="font-size:12.5px;color:var(--muted);">-</div>
-            <div style="margin-top:4px;"><span id="empBadge" class="badge" style="background:var(--primary);">-</span></div>
+      <div class="search-box">
+        <span>🔍</span>
+        <input id="menuSearch" type="text" placeholder="Cari menu (mis. FTW, P2H, SAP)..." oninput="filterMenus(this.value)" />
+      </div>
+
+      <div id="secLayanan">
+        <div class="section-title">Layanan Utama</div>
+        <div class="card">
+          <div class="menu-grid">
+            <button class="menu-item" data-name="absensi finger presensi" onclick="openPage('absensi')">
+              <div class="menu-icon" style="background:#E8F0F8;color:#063F73;font-size:22px;">📅</div>
+              <span class="menu-label">Absensi</span>
+            </button>
+            <button class="menu-item" data-name="ftw fit to work fatigue" onclick="openPage('ftw')">
+              <div class="menu-icon" style="background:#FDECEC;color:#D32F2F;font-size:22px;">📋</div>
+              <span class="menu-label">FTW</span>
+            </button>
+            <button class="menu-item" data-name="p2h pemeriksaan unit" onclick="openPage('p2h')">
+              <div class="menu-icon" style="background:#E6EEF7;color:#0B4F8C;font-size:22px;">🔧</div>
+              <span class="menu-label">P2H</span>
+            </button>
+            <button class="menu-item" data-name="sap hazard kta tta" onclick="openPage('sap')">
+              <div class="menu-icon" style="background:#FDECEC;color:#E53935;font-size:22px;">🛡</div>
+              <span class="menu-label">SAP</span>
+            </button>
           </div>
         </div>
       </div>
 
-      <div class="card">
-        <h3 style="margin:0 0 8px;font-size:16px;">Finger In / Out (GPS)</h3>
-        <div id="gpsStatus" class="status-box" style="margin-top:0;margin-bottom:12px;">
-          Menunggu pembacaan lokasi GPS...
-        </div>
-        <div class="row">
-          <button class="btn btn-success" onclick="submitPresence('in')">FINGER IN</button>
-          <button class="btn btn-danger" onclick="submitPresence('out')">FINGER OUT</button>
-        </div>
-        <button class="btn btn-outline" style="margin-top:10px;padding:10px;" onclick="refreshGPS()">Perbarui Lokasi GPS</button>
-        <div id="lastAttendance" class="status-box hidden"></div>
-      </div>
-    </section>
-
-    <!-- TAB: FTW -->
-    <section id="tabFtw" class="hidden">
-      <div class="card">
-        <h3 style="margin:0 0 12px;font-size:16px;">Input Fit To Work (FTW)</h3>
-        <label>Shift</label>
-        <select id="ftwShift">
-          <option value="1">Shift 1</option>
-          <option value="2">Shift 2</option>
-          <option value="3">Shift 3</option>
-        </select>
-
-        <label>Unit</label>
-        <input id="ftwUnit" type="text" placeholder="Contoh: DT124 / LV01 / Office" />
-
-        <label>Tidur 12 Jam Terakhir (Hari Ini)</label>
-        <select id="ftwSleep12" onchange="previewFatigue()">
-          <option value="1">1 jam</option>
-          <option value="2">2 jam</option>
-          <option value="3">3 jam</option>
-          <option value="4">4 jam</option>
-          <option value="5">5 jam</option>
-          <option value="6">6 jam</option>
-          <option value="7" selected>7 jam</option>
-          <option value="8">8 jam</option>
-          <option value="9">9+ jam</option>
-        </select>
-
-        <label>Tidur Kemarin (36 Jam Terakhir)</label>
-        <select id="ftwSleep36" onchange="previewFatigue()">
-          <option value="1">1 jam</option>
-          <option value="2">2 jam</option>
-          <option value="3">3 jam</option>
-          <option value="4">4 jam</option>
-          <option value="5">5 jam</option>
-          <option value="6">6 jam</option>
-          <option value="7" selected>7 jam</option>
-          <option value="8">8 jam</option>
-          <option value="9">9+ jam</option>
-        </select>
-
-        <label>Jam Bangun</label>
-        <input id="ftwWake" type="time" value="05:00" onchange="previewFatigue()" />
-
-        <div class="row" style="margin-bottom:12px;">
-          <label style="display:flex;align-items:center;gap:6px;margin:0;">
-            <input id="ftwMeds" type="checkbox" style="width:auto;margin:0;" onchange="previewFatigue()" />
-            Minum Obat Ngantuk
-          </label>
-          <label style="display:flex;align-items:center;gap:6px;margin:0;">
-            <input id="ftwProblem" type="checkbox" style="width:auto;margin:0;" onchange="previewFatigue()" />
-            Punya Masalah
-          </label>
-        </div>
-
-        <div id="fatiguePreview" class="status-box" style="margin-bottom:12px;"></div>
-        <button class="btn btn-primary" onclick="submitFtw()">Simpan FTW</button>
-      </div>
-    </section>
-
-    <!-- TAB: PROFIL -->
-    <section id="tabProfile" class="hidden">
-      <div class="card">
-        <h3 style="margin:0 0 10px;font-size:16px;">Informasi Perangkat (iPhone PWA)</h3>
-        <div class="status-box" style="margin-top:0;">
-          <div><strong>Device ID:</strong> <span id="deviceIdText">-</span></div>
-          <button type="button" class="btn btn-primary" style="margin-top:12px;" onclick="registerBiometric()">Aktifkan Login Face ID / Sidik Jari</button>
-          <div style="margin-top:10px;font-size:12px;color:var(--muted);">
-            Untuk pengalaman seperti aplikasi asli di iPhone: tekan tombol <strong>Share</strong> di Safari → pilih <strong>Add to Home Screen</strong>.
+      <div id="secOps">
+        <div class="section-title">Operasional &amp; K3LH</div>
+        <div class="card">
+          <div class="menu-grid">
+            <button class="menu-item" data-name="meeting presensi rapat" onclick="openPage('meeting')">
+              <div class="menu-icon" style="background:#E8F0F8;color:#063F73;font-size:22px;">👥</div>
+              <span class="menu-label">Meeting</span>
+            </button>
+            <button class="menu-item" data-name="transport bus car pooling breakdown" onclick="openPage('transport')">
+              <div class="menu-icon" style="background:#E3F2FD;color:#0284C7;font-size:22px;">🚌</div>
+              <span class="menu-label">Transport</span>
+            </button>
+            <button class="menu-item" data-name="k3lh kebijakan energi" onclick="openPage('k3lh')">
+              <div class="menu-icon" style="background:#E8F5E9;color:#16A34A;font-size:22px;">✅</div>
+              <span class="menu-label">K3LH</span>
+            </button>
+            <button class="menu-item" data-name="tanda tangan digital golden rule" onclick="openPage('ttd')">
+              <div class="menu-icon" style="background:#E8F0F8;color:#063F73;font-size:22px;">✍</div>
+              <span class="menu-label">Tanda Tangan</span>
+            </button>
+            <button class="menu-item" data-name="induksi induction she culture" onclick="openPage('induksi')">
+              <div class="menu-icon" style="background:#FFF3E0;color:#EA580C;font-size:22px;">🎓</div>
+              <span class="menu-label">Induksi</span>
+            </button>
+            <button class="menu-item" data-name="pakta integritas" onclick="openPage('pakta')">
+              <div class="menu-icon" style="background:#E0F2F1;color:#0F766E;font-size:22px;">🤝</div>
+              <span class="menu-label">Pakta</span>
+            </button>
+            <button class="menu-item" data-name="bantuan servicedesk tiket" onclick="openPage('servicedesk')">
+              <div class="menu-icon" style="background:#E8F0F8;color:#063F73;font-size:22px;">🎧</div>
+              <span class="menu-label">Bantuan</span>
+            </button>
+            <button class="menu-item" data-name="ipeak learning modul" onclick="openPage('ipeak')">
+              <div class="menu-icon" style="background:#EDE9FE;color:#4F46E5;font-size:22px;">📖</div>
+              <span class="menu-label">iPeak</span>
+            </button>
           </div>
         </div>
       </div>
-    </section>
 
-  </div>
+      <div id="secPribadi">
+        <div class="section-title">Info Pribadi</div>
+        <div class="card">
+          <div class="menu-grid">
+            <button class="menu-item" data-name="atr pribadi kehadiran" onclick="openPage('atr')">
+              <div class="menu-icon" style="background:#E8F0F8;color:#063F73;font-size:22px;">🕒</div>
+              <span class="menu-label">ATR Pribadi</span>
+            </button>
+            <button class="menu-item" data-name="kesehatan monitoring harian" onclick="openPage('kesehatan')">
+              <span class="badge-new">baru</span>
+              <div class="menu-icon" style="background:#FDECEC;color:#DC2626;font-size:22px;">🏥</div>
+              <span class="menu-label">Kesehatan</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
 
-  <!-- BOTTOM NAV -->
-  <div id="bottomNav" class="nav hidden">
-    <button id="navPresence" class="active" onclick="switchTab('presence')"><span>📍</span>Presensi</button>
-    <button id="navFtw" onclick="switchTab('ftw')"><span>🩺</span>FTW</button>
-    <button id="navProfile" onclick="switchTab('profile')"><span>👤</span>Profil</button>
+    <!-- ===== PAGE: ABSENSI (MAP + GEOFENCE) ===== -->
+    <div id="pageAbsensi" class="map-screen hidden">
+      <div class="map-top-card">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span style="font-size:13px;font-weight:700;">Status</span>
+          <div class="toggle-inout">
+            <button id="btnInMode" class="active" onclick="setPresenceMode('in')">IN</button>
+            <button id="btnOutMode" onclick="setPresenceMode('out')">OUT</button>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;">
+          <div style="font-size:13px;"><strong>Lokasi</strong> &nbsp;<span id="selectedLocName">WORKSHOP REP</span></div>
+          <button onclick="openLocationPicker()" style="border:1.5px solid var(--border);background:var(--card);color:var(--text);padding:5px 14px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;">Edit</button>
+        </div>
+      </div>
+      <div id="absenMap"></div>
+      <div class="map-bottom-card">
+        <div style="font-size:13px;font-weight:800;margin-bottom:6px;">Profil Pengguna</div>
+        <div style="font-size:12px;line-height:1.6;">
+          <div>NRP : <strong id="mapNrp">-</strong></div>
+          <div>Nama : <strong id="mapNama">-</strong></div>
+          <div>Departemen : <strong id="mapDept">-</strong></div>
+          <div>Device ID : <span id="mapDevId" style="color:var(--muted);">-</span></div>
+        </div>
+        <button id="btnPresenceSubmit" class="btn-navy" style="margin-top:10px;" onclick="submitPresence()">→ Presence In</button>
+        <div style="font-size:10.5px;color:var(--danger);margin-top:8px;line-height:1.3;">
+          Upaya kecurangan absensi (lokasi palsu, perangkat lain) dapat terdeteksi dan ditindaklanjuti.
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: FTW DASHBOARD ===== -->
+    <div id="pageFtw" class="page-body hidden">
+      <div class="card">
+        <div style="display:flex;gap:12px;align-items:center;">
+          <img id="ftwPhoto" src="" style="width:66px;height:66px;border-radius:14px;object-fit:cover;background:#E2E8F0;border:2px solid var(--border);" onerror="this.style.visibility='hidden'" />
+          <div style="flex:1;">
+            <div id="ftwEmpName" style="font-weight:800;font-size:15px;">-</div>
+            <div id="ftwEmpNrp" style="font-size:12px;color:var(--muted);">-</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+              <div class="ftw-chip"><div class="ftw-chip-lbl">Tanggal</div><div id="ftwDate" class="ftw-chip-val">-</div></div>
+              <div class="ftw-chip"><div class="ftw-chip-lbl">Shift</div><div id="ftwShiftDisp" class="ftw-chip-val">-</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="ftw-info-grid">
+          <div class="ftw-chip"><div class="ftw-chip-lbl">Unit</div><div id="ftwUnitDisp" class="ftw-chip-val">-</div></div>
+          <div class="ftw-chip"><div class="ftw-chip-lbl">Change Shift</div><div class="ftw-chip-val">-</div></div>
+          <div class="ftw-chip"><div class="ftw-chip-lbl">Fleet</div><div class="ftw-chip-val">Onsite</div></div>
+        </div>
+      </div>
+
+      <div class="ftw-bar"><div class="ftw-bar-lbl">📅 Status Hari Ini</div><div id="ftwTodayBar" class="ftw-bar-val">Belum Submit FTW</div></div>
+      <div class="ftw-bar"><div class="ftw-bar-lbl">📊 Status FTW</div><div id="ftwStatusBar" class="ftw-bar-val">Belum diisi</div></div>
+      <div class="ftw-bar"><div class="ftw-bar-lbl">🕒 Jam Fatigue</div><div id="ftwJamBar" class="ftw-bar-val">-</div></div>
+
+      <div class="tile-grid-3">
+        <div class="tile-card" onclick="openPage('ftwInput')"><div style="font-size:24px;">📋</div><div class="tile-card-lbl">FTW Input</div></div>
+        <div class="tile-card" onclick="showToast('Siapkan cetak dari browser.')"><div style="font-size:24px;">🖨</div><div class="tile-card-lbl">PrintOut</div></div>
+        <div class="tile-card" onclick="showToast('PT. Ryan Eka Pratama')"><div style="font-size:24px;">🏢</div><div class="tile-card-lbl">Perusahaan</div></div>
+        <div class="tile-card" onclick="loadFtwToday()"><div style="font-size:24px;">📊</div><div class="tile-card-lbl">Status FTW</div></div>
+        <div class="tile-card" onclick="showToast('Target pengisian FTW 100%.')"><div style="font-size:24px;">🏆</div><div class="tile-card-lbl">Achievement FTW</div></div>
+        <div class="tile-card" onclick="openPage('ftwInput')"><div style="font-size:24px;">🌙</div><div class="tile-card-lbl">Fatigue Check</div></div>
+        <div class="tile-card" onclick="openPage('absensi')"><div style="font-size:24px;">📍</div><div class="tile-card-lbl">Absen Online</div></div>
+        <div class="tile-card" onclick="showToast('Dashboard Follow Up Fatigue (Admin)')"><div style="font-size:24px;">🧰</div><div class="tile-card-lbl">Follow Up Fatigue</div></div>
+        <div class="tile-card" onclick="openPage('atr')"><div style="font-size:24px;">🗂</div><div class="tile-card-lbl">Review Absensi</div></div>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: FTW INPUT ===== -->
+    <div id="pageFtwInput" class="page-body hidden">
+      <div class="card">
+        <label class="lbl">Shift</label>
+        <select id="ftwShift" class="sel"><option value="1">Shift 1</option><option value="2">Shift 2</option><option value="3">Shift 3</option></select>
+        <label class="lbl">Unit</label>
+        <input id="ftwUnit" class="inp" type="text" placeholder="Contoh: DT124 / LV01 / Office" />
+        <label class="lbl">Tidur 12 Jam Terakhir (Hari Ini)</label>
+        <select id="ftwSleep12" class="sel" onchange="previewFatigue()">
+          <option value="1">1 jam</option><option value="2">2 jam</option><option value="3">3 jam</option>
+          <option value="4">4 jam</option><option value="5">5 jam</option><option value="6">6 jam</option>
+          <option value="7" selected>7 jam</option><option value="8">8 jam</option><option value="9">9+ jam</option>
+        </select>
+        <label class="lbl">Tidur Kemarin (36 Jam Terakhir)</label>
+        <select id="ftwSleep36" class="sel" onchange="previewFatigue()">
+          <option value="1">1 jam</option><option value="2">2 jam</option><option value="3">3 jam</option>
+          <option value="4">4 jam</option><option value="5">5 jam</option><option value="6">6 jam</option>
+          <option value="7" selected>7 jam</option><option value="8">8 jam</option><option value="9">9+ jam</option>
+        </select>
+        <label class="lbl">Jam Bangun</label>
+        <input id="ftwWake" class="inp" type="time" value="05:00" onchange="previewFatigue()" />
+        <div style="display:flex;gap:16px;margin:12px 0;">
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;"><input id="ftwMeds" type="checkbox" onchange="previewFatigue()" /> Minum Obat Ngantuk</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;"><input id="ftwProblem" type="checkbox" onchange="previewFatigue()" /> Punya Masalah</label>
+        </div>
+        <div id="fatiguePreview" style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:13px;margin-bottom:14px;"></div>
+        <button class="btn-navy" onclick="submitFtw()">SIMPAN FTW</button>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: P2H ===== -->
+    <div id="pageP2h" class="page-body hidden">
+      <div class="card" style="background:var(--blue);color:#fff;margin-bottom:14px;">
+        <div style="font-size:17px;font-weight:800;">Selamat Datang,</div>
+        <div id="p2hUser" style="font-size:13px;opacity:0.95;margin-top:2px;">-</div>
+        <div style="font-size:11.5px;opacity:0.85;margin-top:4px;">💼 OPERATOR / DRIVER</div>
+      </div>
+      <div id="p2hGrid" class="tile-grid-2"></div>
+    </div>
+
+    <!-- ===== PAGE: TRANSPORT ===== -->
+    <div id="pageTransport" class="page-body hidden">
+      <div class="card" style="background:var(--blue);color:#fff;">
+        <div style="font-size:12px;opacity:0.9;">Start a new journey</div>
+        <div id="trUser" style="font-size:13.5px;font-weight:700;margin-top:6px;line-height:1.5;">-</div>
+      </div>
+      <div class="tile-grid-2">
+        <div class="tile-card" onclick="showToast('Laporan Breakdown Sarana')"><div style="font-size:28px;">🚨</div><div class="tile-card-lbl">Breakdown Sarana</div></div>
+        <div class="tile-card" onclick="showToast('Fitur Car Pooling')"><div style="font-size:28px;">🚗</div><div class="tile-card-lbl">Car Pooling</div></div>
+        <div class="tile-card" onclick="showToast('Check In Bus Karyawan')"><div style="font-size:28px;">🚌</div><div class="tile-card-lbl">Check In Bus</div></div>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: MEETING ===== -->
+    <div id="pageMeeting" class="page-body hidden">
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <button class="btn-outline-navy" style="width:auto;padding:8px 16px;">✓ INDO</button>
+        <button class="btn-outline-navy" style="width:auto;padding:8px 16px;border-color:var(--border);color:var(--text);">Site Lain</button>
+        <input class="inp" style="padding:8px 12px;" placeholder="Search..." />
+      </div>
+      <div class="card" style="text-align:center;color:var(--muted);padding:34px 16px;">Belum ada meeting. Tekan <strong>+</strong> di kanan atas untuk membuat.</div>
+    </div>
+
+    <!-- ===== PAGE: K3LH ===== -->
+    <div id="pageK3lh" class="page-body hidden">
+      <div class="card" style="font-size:13.5px;line-height:1.55;">
+        <p>✔ Rencana perancangan, perubahan, dan modifikasi terhadap sarana prasarana, instalasi, dan peralatan pertambangan harus mempertimbangkan aspek keselamatan pertambangan, lingkungan hidup, dan energi.</p>
+        <p>✔ Bahaya, risiko, dan peluang keselamatan pertambangan, aspek dan dampak lingkungan, serta konservasi energi dilaksanakan efektif dengan menjamin ketersediaan informasi dan sumber daya.</p>
+        <p>✔ Akuntabilitas karyawan dalam aspek keselamatan pertambangan, lingkungan hidup, dan energi ditingkatkan dengan partisipasi, konsultasi, dan pemenuhan kompetensi.</p>
+      </div>
+      <div class="card" style="text-align:center;">
+        <div style="font-size:13px;margin-bottom:12px;">Saya telah menerima, mengetahui, dan memahami Kebijakan KP (K3 &amp; KO), Lingkungan Hidup, &amp; Energi Perusahaan.</div>
+        <button class="btn-navy" onclick="showToast('Persetujuan K3LH berhasil dicatat!')">✍ Setuju &amp; Tandatangani Digital</button>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: TANDA TANGAN ===== -->
+    <div id="pageTtd" class="page-body hidden">
+      <div class="section-title" style="margin-top:0;">Dokumen &amp; Materi Wajib</div>
+      <div class="card">
+        <div style="font-size:15px;font-weight:800;">Golden Rule PT. REP 2026</div>
+        <div style="font-size:11.5px;color:var(--muted);margin:3px 0 8px;">Kode: GOLDEN_RULE_2026</div>
+        <div style="font-size:13px;margin-bottom:12px;">Pernyataan komitmen mematuhi Golden Rules K3LH PT. Ryan Eka Pratama Site PAMA - IMM.</div>
+        <button class="btn-navy" onclick="showToast('Golden Rule PT. REP 2026 ditandatangani!')">Baca &amp; Tandatangani</button>
+      </div>
+      <div class="section-title">Riwayat Tanda Tangan Digital</div>
+      <div class="card" style="text-align:center;color:var(--muted);font-size:13px;">Belum ada dokumen yang ditandatangani.</div>
+    </div>
+
+    <!-- ===== PAGE: INDUKSI ===== -->
+    <div id="pageInduksi" class="page-body hidden">
+      <div class="card" style="background:var(--blue);color:#fff;text-align:center;">
+        <div style="font-size:14px;font-weight:700;">Penjelasan Detail Induksi Karyawan</div>
+      </div>
+      <div class="list-group">
+        <button class="list-row" onclick="showToast('Membuka Materi SHE')"><div class="list-row-left"><span style="font-size:24px;">📗</span><span class="list-row-title">Materi SHE</span></div><span>›</span></button>
+        <button class="list-row" onclick="showToast('Membuka Materi Culture')"><div class="list-row-left"><span style="font-size:24px;">📘</span><span class="list-row-title">Materi Culture</span></div><span>›</span></button>
+        <button class="list-row" onclick="showToast('Membuka Materi Ebek')"><div class="list-row-left"><span style="font-size:24px;">📓</span><span class="list-row-title">Materi Ebek</span></div><span>›</span></button>
+        <button class="list-row" onclick="showToast('Membuka Materi Digital Technology')"><div class="list-row-left"><span style="font-size:24px;">📙</span><span class="list-row-title">Materi Digital Technology</span></div><span>›</span></button>
+      </div>
+      <button class="btn-navy" onclick="showToast('Belum ada riwayat nilai induksi.')">History Nilai</button>
+    </div>
+
+    <!-- ===== PAGE: PAKTA INTEGRITAS ===== -->
+    <div id="pagePakta" class="page-body hidden">
+      <div class="card" style="font-size:14px;line-height:1.55;">
+        Saya berkomitmen menjaga kejujuran data absensi, tidak memanipulasi lokasi GPS, tidak menitipkan absen, serta mematuhi seluruh peraturan perusahaan dan K3LH.
+      </div>
+      <button class="btn-navy" onclick="showToast('Pakta Integritas berhasil ditandatangani!')">Tandatangani Pakta Integritas</button>
+    </div>
+
+    <!-- ===== PAGE: SERVICEDESK ===== -->
+    <div id="pageServicedesk" class="page-body hidden">
+      <div class="card">
+        <label class="lbl">Kategori</label>
+        <select class="sel"><option>Aplikasi / IT</option><option>Absensi / GPS</option><option>FTW / Kesehatan</option><option>HRGA / Lainnya</option></select>
+        <label class="lbl">Judul Kendala</label>
+        <input id="sdTitle" class="inp" type="text" placeholder="Judul Kendala" />
+        <label class="lbl">Detail Kendala</label>
+        <textarea id="sdDetail" class="txt" rows="3" placeholder="Jelaskan kendala Anda..."></textarea>
+        <button class="btn-navy" style="margin-top:12px;" onclick="showToast('Tiket bantuan berhasil dikirim!')">Kirim Tiket</button>
+      </div>
+      <div class="section-title">Tiket Saya</div>
+      <div class="card" style="text-align:center;color:var(--muted);font-size:13px;">Belum ada tiket dikirim.</div>
+    </div>
+
+    <!-- ===== PAGE: iPEAK LEARNING ===== -->
+    <div id="pageIpeak" class="page-body hidden">
+      <div class="card" style="background:#5C6BC0;color:#fff;font-weight:700;font-size:14.5px;line-height:1.4;">
+        Halo, <span id="ipeakName">-</span>!<br/>Mau belajar apa hari ini?
+      </div>
+      <div class="list-group">
+        <button class="list-row" onclick="showToast('Membuka modul K3')"><div class="list-row-left"><span style="font-size:22px;">📘</span><div><div class="list-row-title">Dasar Keselamatan Pertambangan (K3)</div><div class="list-row-sub">Modul Wajib • 15 Menit</div></div></div><span>›</span></button>
+        <button class="list-row" onclick="showToast('Membuka modul Defensive Driving')"><div class="list-row-left"><span style="font-size:22px;">📘</span><div><div class="list-row-title">Pengoperasian Unit Aman &amp; Defensive Driving</div><div class="list-row-sub">Operator &amp; Driver • 20 Menit</div></div></div><span>›</span></button>
+        <button class="list-row" onclick="showToast('Membuka modul Fatigue')"><div class="list-row-left"><span style="font-size:22px;">📘</span><div><div class="list-row-title">Fatigue Management &amp; Pola Tidur Sehat</div><div class="list-row-sub">Semua Karyawan • 10 Menit</div></div></div><span>›</span></button>
+        <button class="list-row" onclick="showToast('Membuka modul APAR')"><div class="list-row-left"><span style="font-size:22px;">📘</span><div><div class="list-row-title">Penanganan Keadaan Darurat &amp; APAR</div><div class="list-row-sub">SHE • 15 Menit</div></div></div><span>›</span></button>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: ATR PRIBADI ===== -->
+    <div id="pageAtr" class="page-body hidden">
+      <div class="card" style="display:flex;align-items:center;justify-content:space-between;">
+        <div><div id="atrName" style="font-weight:800;font-size:15px;">-</div><div id="atrNrp" style="font-size:12px;color:var(--muted);">-</div></div>
+        <div style="font-weight:800;color:var(--navy);">Des 2026</div>
+      </div>
+      <div class="tile-grid-2" style="margin-bottom:12px;">
+        <div class="card" style="background:#EFF6FF;margin:0;"><div style="font-size:11.5px;color:#1E40AF;font-weight:700;">ATR Bulan Ini</div><div id="atrPct" style="font-size:22px;font-weight:800;color:#1E3A8A;margin:4px 0;">0.0%</div><div id="atrDays" style="font-size:11.5px;color:var(--muted);">0 dari 18 hari</div></div>
+        <div class="card" style="background:#ECFDF5;margin:0;"><div style="font-size:11.5px;color:#065F46;font-weight:700;">ATR YTD 2026</div><div style="font-size:22px;font-weight:800;color:#047857;margin:4px 0;">0.0%</div><div style="font-size:11.5px;color:var(--muted);">0 dari 352 hari</div></div>
+      </div>
+      <div class="section-title">Riwayat Absensi Desember 2026</div>
+      <div id="atrHistory" class="card" style="text-align:center;color:var(--muted);font-size:13px;">Memuat riwayat absensi...</div>
+    </div>
+
+    <!-- ===== PAGE: KESEHATAN HARIAN ===== -->
+    <div id="pageKesehatan" class="page-body hidden">
+      <div class="card" style="font-size:13px;line-height:1.6;">
+        <div>Tanggal : <strong id="kesDate">-</strong></div>
+        <div>NRP : <strong id="kesNrp">-</strong></div>
+        <div>Nama : <strong id="kesName">-</strong></div>
+      </div>
+      <div class="card"><div style="font-weight:700;font-size:13.5px;margin-bottom:8px;">Perusahaan*</div><label style="display:block;margin:6px 0;"><input type="radio" name="kesCo" checked /> PT. REP</label><label style="display:block;margin:6px 0;"><input type="radio" name="kesCo" /> Lainnya</label></div>
+      <div id="kesQuestions"></div>
+      <button class="btn-navy" onclick="showToast('Data Monitoring Kesehatan Harian tersimpan!')">SUBMIT</button>
+    </div>
+
+    <!-- ===== PAGE: SAP ===== -->
+    <div id="pageSap" class="page-body hidden">
+      <div class="card" style="text-align:center;padding:24px 16px;">
+        <div style="font-size:36px;margin-bottom:8px;">🛡</div>
+        <div style="font-weight:800;font-size:16px;">Safety Accountability Program (SAP)</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:6px;">Pelaporan KTA / TTA, Inspeksi, dan Observasi Tugas.</div>
+        <button class="btn-navy" style="margin-top:14px;" onclick="showToast('Form laporan SAP segera tersedia.')">+ Buat Laporan SAP</button>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: TUGAS ===== -->
+    <div id="pageTugas" class="page-body hidden">
+      <div class="card" style="text-align:center;padding:34px 16px;color:var(--muted);">Belum ada tugas aktif hari ini.</div>
+    </div>
+
+    <!-- ===== PAGE: NOTIFIKASI ===== -->
+    <div id="pageNotif" class="page-body hidden">
+      <div class="card" style="text-align:center;padding:34px 16px;color:var(--muted);">Tidak ada notifikasi baru.</div>
+    </div>
+
+    <!-- ===== PAGE: PROFIL ===== -->
+    <div id="pageProfil" class="page-body hidden">
+      <div class="card" style="display:flex;align-items:center;gap:14px;">
+        <img id="profPhoto" src="" style="width:68px;height:68px;border-radius:18px;object-fit:cover;background:#E2E8F0;" onerror="this.style.visibility='hidden'" />
+        <div>
+          <div id="profName" style="font-weight:800;font-size:17px;">-</div>
+          <div id="profMeta" style="font-size:12.5px;color:var(--muted);margin-top:2px;">-</div>
+          <span id="profBadge" class="badge badge-soft-red" style="margin-top:6px;">EMPLOYEE</span>
+        </div>
+      </div>
+
+      <div class="tile-grid-2" style="margin-bottom:12px;">
+        <button class="btn-navy" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:12px;" onclick="showToast('Ganti kata sandi melalui Admin SHE/HRGA.')">🔒 Kata Sandi</button>
+        <button class="btn-outline-navy" style="padding:12px;" onclick="showToast('Device ID: ' + getDeviceId())">🪪 Data Saya</button>
+      </div>
+
+      <div class="section-title">Tampilan &amp; Pengingat</div>
+      <div class="list-group">
+        <div class="list-row"><div class="list-row-left"><span style="font-size:20px;">🎨</span><div><div class="list-row-title">Tema Warna</div><div class="list-row-sub">Biru REP</div></div></div><span>›</span></div>
+        <div class="list-row">
+          <div class="list-row-left"><span style="font-size:20px;">🌙</span><div><div class="list-row-title">Mode Gelap</div><div class="list-row-sub">Nyaman dipakai saat shift malam</div></div></div>
+          <label class="switch"><input id="chkDark" type="checkbox" onchange="toggleDarkMode(this.checked)" /><span class="slider"></span></label>
+        </div>
+        <div class="list-row">
+          <div class="list-row-left"><span style="font-size:20px;">🖐</span><div><div class="list-row-title">Login Sidik Jari</div><div class="list-row-sub">Aktifkan masuk cepat memakai biometrik HP</div></div></div>
+          <label class="switch"><input id="chkBio" type="checkbox" onchange="onToggleBio(this)" /><span class="slider"></span></label>
+        </div>
+        <button class="list-row" onclick="showToast('Hubungi Admin untuk reset kata sandi.')"><div class="list-row-left"><span style="font-size:20px;">🔑</span><div><div class="list-row-title">Ganti Kata Sandi</div><div class="list-row-sub">Perbarui kata sandi akun Anda</div></div></div><span>›</span></button>
+        <button class="list-row" onclick="showToast('Pengingat shift aktif (FTW & pulang).')"><div class="list-row-left"><span style="font-size:20px;">🔔</span><div><div class="list-row-title">Pengingat Shift</div><div class="list-row-sub">Atur pengingat lokal FTW &amp; pulang</div></div></div><span>›</span></button>
+        <div class="list-row">
+          <div class="list-row-left"><span style="font-size:20px;">⊞</span><div><div class="list-row-title">Pintasan Menu</div><div class="list-row-sub">Tampilkan pintasan menu cepat</div></div></div>
+          <label class="switch"><input type="checkbox" checked /><span class="slider"></span></label>
+        </div>
+      </div>
+
+      <div class="section-title">Aplikasi</div>
+      <div class="list-group">
+        <button class="list-row" onclick="openPage('servicedesk')"><div class="list-row-left"><span style="font-size:20px;">📣</span><div><div class="list-row-title">Masukan &amp; Saran</div><div class="list-row-sub">Bantu kami meningkatkan aplikasi</div></div></div><span>›</span></button>
+        <button class="list-row" onclick="navigator.clipboard?.writeText(location.href);showToast('Tautan aplikasi disalin!')"><div class="list-row-left"><span style="font-size:20px;">🔗</span><div><div class="list-row-title">Bagikan Aplikasi</div><div class="list-row-sub">Salin tautan aplikasi web terbaru</div></div></div><span>›</span></button>
+        <button class="list-row" onclick="location.reload()"><div class="list-row-left"><span style="font-size:20px;">📲</span><div><div class="list-row-title">Cek Pembaruan</div><div class="list-row-sub">Pastikan memakai versi terbaru</div></div></div><span>›</span></button>
+        <button class="list-row" onclick="showToast('My REP Web PWA v1.0.0 — PT. Ryan Eka Pratama')"><div class="list-row-left"><span style="font-size:20px;">ℹ</span><div><div class="list-row-title">Tentang Aplikasi</div><div class="list-row-sub">Informasi versi &amp; pengembang</div></div></div><span>›</span></button>
+      </div>
+
+      <button class="btn-outline-navy" style="border-color:#FCA5A5;color:#DC2626;" onclick="logout()">↪ Keluar Akun</button>
+      <div style="text-align:center;font-size:11.5px;color:var(--muted);margin-top:12px;">Versi 1.0.0</div>
+    </div>
+
+    <!-- BOTTOM NAVIGATION (5 SLOTS) -->
+    <div id="bottomNav" class="bottom-nav">
+      <button id="navHome" class="nav-btn active" onclick="openPage('home')"><span style="font-size:20px;">🏠</span>Beranda</button>
+      <button id="navTugas" class="nav-btn" onclick="openPage('tugas')"><span style="font-size:20px;">☑</span>Tugas</button>
+      <div class="nav-fab-wrap"><button class="nav-fab" onclick="openPage('absensi')" aria-label="Absensi">📍</button></div>
+      <button id="navNotif" class="nav-btn" onclick="openPage('notif')"><span style="font-size:20px;">🔔</span>Notifikasi</button>
+      <button id="navProfil" class="nav-btn" onclick="openPage('profil')"><span style="font-size:20px;">👤</span>Profil</button>
+    </div>
+
   </div>
 
 <script>
@@ -566,6 +884,36 @@
   let currentUser = null;
   let currentEmp = null;
   let lastCoords = null;
+  let presenceMode = 'in';
+  let absenMap = null, userMarker = null, geoCircle = null;
+  let currentPage = 'home';
+
+  const LOCATIONS = [
+    { name: 'WORKSHOP REP', lat: 0.143165, lng: 117.488827, r: 200 },
+    { name: 'CS PANTHER 2', lat: 0.1450, lng: 117.4900, r: 200 },
+    { name: 'B0 EAST BLOCK', lat: 0.1480, lng: 117.4920, r: 250 },
+    { name: 'CRUSHER 3', lat: 0.1410, lng: 117.4860, r: 200 },
+    { name: 'CRUSHER 2', lat: 0.1400, lng: 117.4850, r: 200 },
+    { name: 'SIMPANG 2000', lat: 0.1380, lng: 117.4830, r: 200 },
+    { name: 'PIT 24', lat: 0.1500, lng: 117.4950, r: 300 },
+    { name: 'B0 WEST BLOCK', lat: 0.1470, lng: 117.4810, r: 250 }
+  ];
+  let selectedLoc = LOCATIONS[0];
+
+  const P2H_UNITS = [
+    ['Articulated','🚚'],['Bus 4X2','🚌'],['Bus 4X4','🚐'],['Compactor','🚜'],
+    ['Crane Truck','🚒'],['Drilling','🏗'],['Dump Truck','🚛'],['Dozer','🛠'],
+    ['Excavator','⛏'],['Forklift','🚜'],['Fuel Truck','⛽'],['Grader','🚧'],
+    ['Light Dump Truck','🛻'],['LV 4X2','🚗'],['LV 4X4','🚙'],['Water Truck','💧']
+  ];
+
+  const KES_QS = [
+    'Apakah anda mengalami salah satu atau lebih dari gejala dibawah ini? (Demam, batuk, flu/pilek, radang tenggorokan, sesak nafas, gangguan penciuman, gangguan pengecapan, gangguan pencernaan, ruam kulit, delirium) *',
+    'Apakah ada nyeri dada ?',
+    'Apakah ada sesak nafas ?',
+    'Apakah ada nyeri ulu hati ?',
+    'Apakah mengalami keringat dingin ?'
+  ];
 
   function getDeviceId() {
     let id = localStorage.getItem('myrep_pwa_device_id');
@@ -578,36 +926,29 @@
 
   function showToast(msg) {
     const el = document.getElementById('toast');
-    el.textContent = msg;
-    el.classList.remove('hidden');
-    setTimeout(() => el.classList.add('hidden'), 3200);
+    el.textContent = msg; el.classList.remove('hidden');
+    clearTimeout(window._tt);
+    window._tt = setTimeout(() => el.classList.add('hidden'), 3200);
   }
 
-  function togglePwd(id, btn) {
-    const inp = document.getElementById(id);
-    if (inp.type === 'password') { inp.type = 'text'; btn.textContent = 'Tutup'; }
-    else { inp.type = 'password'; btn.textContent = 'Lihat'; }
+  function openModal(html) {
+    document.getElementById('modalBox').innerHTML = html;
+    document.getElementById('modalBackdrop').classList.remove('hidden');
   }
+  function closeModal() { document.getElementById('modalBackdrop').classList.add('hidden'); }
 
-  function switchTab(tab) {
-    document.getElementById('tabPresence').classList.toggle('hidden', tab !== 'presence');
-    document.getElementById('tabFtw').classList.toggle('hidden', tab !== 'ftw');
-    document.getElementById('tabProfile').classList.toggle('hidden', tab !== 'profile');
-    document.getElementById('navPresence').classList.toggle('active', tab === 'presence');
-    document.getElementById('navFtw').classList.toggle('active', tab === 'ftw');
-    document.getElementById('navProfile').classList.toggle('active', tab === 'profile');
-    if (tab === 'ftw') previewFatigue();
+  function toggleDarkMode(on) {
+    document.body.classList.toggle('dark', on);
+    localStorage.setItem('myrep_dark', on ? '1' : '0');
   }
-
 
   function updateGreeting() {
     const h = new Date().getHours();
-    let greet = 'Selamat Malam!';
-    if (h >= 4 && h < 11) greet = 'Selamat Pagi!';
-    else if (h >= 11 && h < 15) greet = 'Selamat Siang!';
-    else if (h >= 15 && h < 18) greet = 'Selamat Sore!';
-    const gEl = document.getElementById('loginGreeting');
-    if (gEl) gEl.textContent = greet;
+    let g = 'Selamat Malam!';
+    if (h >= 4 && h < 11) g = 'Selamat Pagi!';
+    else if (h >= 11 && h < 15) g = 'Selamat Siang!';
+    else if (h >= 15 && h < 18) g = 'Selamat Sore!';
+    document.getElementById('loginGreeting').textContent = g;
   }
 
   const safetyQuotes = [
@@ -617,308 +958,218 @@
     'Cek kondisi unit dan tubuh Anda sebelum mulai bekerja.',
     'Safety is my life — patuhi SOP dan gunakan APD lengkap.'
   ];
-  let quoteIdx = Math.floor(Math.random() * safetyQuotes.length);
+  let qIdx = 0;
   function rotateQuote() {
-    const qEl = document.getElementById('loginQuote');
-    if (qEl) {
-      qEl.textContent = safetyQuotes[quoteIdx % safetyQuotes.length];
-      quoteIdx++;
-    }
+    const el = document.getElementById('loginQuote');
+    if (el) el.textContent = safetyQuotes[qIdx++ % safetyQuotes.length];
   }
 
   function togglePwdIcon(id, btn) {
     const inp = document.getElementById(id);
-    if (inp.type === 'password') {
-      inp.type = 'text';
-      btn.innerHTML = '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+    btn.textContent = inp.type === 'password' ? '👁' : '🙈';
+  }
+
+  function filterMenus(val) {
+    const q = val.trim().toLowerCase();
+    document.querySelectorAll('.menu-item').forEach(el => {
+      const match = !q || (el.dataset.name || '').includes(q) || el.textContent.toLowerCase().includes(q);
+      el.classList.toggle('hidden', !match);
+    });
+  }
+
+  function openPage(page) {
+    currentPage = page;
+    const allPages = ['Home','Absensi','Ftw','FtwInput','P2h','Transport','Meeting','K3lh','Ttd','Induksi','Pakta','Servicedesk','Ipeak','Atr','Kesehatan','Sap','Tugas','Notif','Profil'];
+    allPages.forEach(p => {
+      const el = document.getElementById('page' + p);
+      if (el) el.classList.toggle('hidden', p.toLowerCase() !== page.toLowerCase());
+    });
+
+    const isRoot = ['home','tugas','notif','profil'].includes(page);
+    document.getElementById('bottomNav').classList.toggle('hidden', !isRoot);
+    document.getElementById('btnBack').classList.toggle('hidden', isRoot);
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    if (page === 'home') document.getElementById('navHome').classList.add('active');
+    if (page === 'tugas') document.getElementById('navTugas').classList.add('active');
+    if (page === 'notif') document.getElementById('navNotif').classList.add('active');
+    if (page === 'profil') document.getElementById('navProfil').classList.add('active');
+
+    const hdr = document.getElementById('appHeader');
+    hdr.className = 'app-header';
+    const title = document.getElementById('hdrTitle');
+    const sub = document.getElementById('hdrSub');
+    const acts = document.getElementById('hdrActions');
+    acts.innerHTML = '';
+
+    if (page === 'home') {
+      title.textContent = currentEmp?.full_name || 'My REP';
+      sub.textContent = `${currentEmp?.employee_no || '-'} • ${currentEmp?.department || '-'}`;
+      acts.innerHTML = `<button class="hdr-btn" onclick="refreshAll()">↻</button><button class="hdr-btn" onclick="logout()">↪</button>`;
+    } else if (page === 'absensi') {
+      title.textContent = 'Absensi Geofence'; sub.textContent = ''; hdr.classList.add('blue');
+      setTimeout(initMap, 120);
+    } else if (page === 'ftw') {
+      title.textContent = 'Fit To Work (FTW)'; sub.textContent = ''; hdr.classList.add('blue');
+      loadFtwToday();
+    } else if (page === 'ftwInput') {
+      title.textContent = 'Input Fit To Work'; sub.textContent = ''; hdr.classList.add('blue');
+      previewFatigue();
+    } else if (page === 'p2h') {
+      title.textContent = 'P2H'; sub.textContent = ''; hdr.classList.add('blue');
+      renderP2h();
+    } else if (page === 'meeting') {
+      title.textContent = 'Presensi Meeting'; sub.textContent = ''; hdr.classList.add('blue');
+      acts.innerHTML = `<button class="hdr-btn" style="font-size:22px;" onclick="openMeetingModal()">+</button>`;
+    } else if (page === 'ipeak') {
+      title.textContent = 'iPeak Learning'; sub.textContent = ''; hdr.classList.add('purple');
+    } else if (page === 'atr') {
+      title.textContent = 'ATR Pribadi'; sub.textContent = ''; loadAtr();
+    } else if (page === 'kesehatan') {
+      title.textContent = 'Monitoring Kesehatan Harian'; sub.textContent = ''; hdr.classList.add('blue');
+      renderKesehatan();
+    } else if (page === 'profil') {
+      title.textContent = 'Profil'; sub.textContent = '';
     } else {
-      inp.type = 'password';
-      btn.innerHTML = '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0112 20C7 20 2.73 16.11 1 12a18.45 18.45 0 015.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c5 0 9.27 3.89 11 8a18.5 18.5 0 01-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+      const titles = { transport:'TRANSPORT', k3lh:'Kebijakan KP, LH & Energi', ttd:'Tanda Tangan Digital', induksi:'Induction', pakta:'Pakta Integritas', servicedesk:'ServiceDesk', sap:'SAP', tugas:'Tugas Saya', notif:'Notifikasi' };
+      title.textContent = titles[page] || 'My REP'; sub.textContent = '';
+      if (['transport','induksi','servicedesk'].includes(page)) hdr.classList.add('blue');
     }
+    window.scrollTo(0, 0);
   }
 
-  async function init() {
-    updateGreeting();
-    rotateQuote();
-    setInterval(rotateQuote, 5000);
-    const savedNrp = localStorage.getItem('myrep_saved_nrp');
-    const savedPwd = localStorage.getItem('myrep_saved_pwd');
-    if (savedNrp) document.getElementById('loginEmail').value = savedNrp;
-    if (savedPwd) document.getElementById('loginPassword').value = savedPwd;
-    document.getElementById('deviceIdText').textContent = getDeviceId();
-    const { data: { session } } = await sb.auth.getSession();
-    if (session && session.user) {
-      currentUser = session.user;
-      await loadProfile();
-      showApp();
-    }
+  function goBack() {
+    if (currentPage === 'ftwInput') openPage('ftw');
+    else openPage('home');
   }
 
-  function showApp() {
-    document.getElementById('viewLogin').classList.add('hidden');
-    document.getElementById('topHeader').classList.remove('hidden');
-    document.getElementById('viewApp').classList.remove('hidden');
-    document.getElementById('bottomNav').classList.remove('hidden');
-    document.getElementById('btnLogout').classList.remove('hidden');
-    refreshGPS();
+  function renderP2h() {
+    document.getElementById('p2hUser').textContent = `${currentEmp?.full_name || '-'} (${currentEmp?.employee_no || '-'})`;
+    document.getElementById('p2hGrid').innerHTML = P2H_UNITS.map(([name, icon]) =>
+      `<div class="tile-card" onclick="showToast('Membuka form P2H ${name}')"><div style="font-size:28px;">${icon}</div><div class="tile-card-lbl">${name}</div></div>`
+    ).join('');
   }
 
-
-  async function registerBiometric() {
-    if (!window.SimpleWebAuthnBrowser) {
-      showToast('Library biometrik belum siap, coba muat ulang halaman.');
-      return;
-    }
-    try {
-      const { data: { session } } = await sb.auth.getSession();
-      if (!session) {
-        showToast('Silakan login ulang terlebih dahulu.');
-        return;
-      }
-      const headers = {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + session.access_token
-      };
-      const optRes = await fetch(SUPABASE_URL + '/functions/v1/webauthn-register', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ action: 'options' })
-      });
-      const options = await optRes.json();
-      if (!optRes.ok) throw new Error(options.error || 'Gagal membuat challenge pendaftaran.');
-
-      const credential = await SimpleWebAuthnBrowser.startRegistration(options);
-      const devName = navigator.userAgent.includes('iPhone') ? 'iPhone Safari PWA' : 'Android / Web PWA';
-
-      const verRes = await fetch(SUPABASE_URL + '/functions/v1/webauthn-register', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ action: 'verify', credential, device_name: devName })
-      });
-      const verData = await verRes.json();
-      if (!verRes.ok || !verData.verified) throw new Error(verData.error || 'Verifikasi biometrik gagal.');
-
-      localStorage.setItem('myrep_saved_nrp', (currentEmp?.employee_no || '').trim());
-      showToast('Face ID / Sidik Jari berhasil diaktifkan pada perangkat ini!');
-    } catch (err) {
-      showToast('Gagal aktifkan biometrik: ' + (err.message || err));
-    }
+  function renderKesehatan() {
+    document.getElementById('kesDate').textContent = new Date().toLocaleDateString('id-ID');
+    document.getElementById('kesNrp').textContent = currentEmp?.employee_no || '-';
+    document.getElementById('kesName').textContent = currentEmp?.full_name || '-';
+    document.getElementById('kesQuestions').innerHTML = KES_QS.map((q, i) => `
+      <div class="card">
+        <div style="font-weight:700;font-size:13.5px;margin-bottom:8px;">${q}</div>
+        <label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13.5px;"><input type="radio" name="kq${i}" /> YA</label>
+        <label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13.5px;"><input type="radio" name="kq${i}" checked /> TIDAK</label>
+      </div>`).join('');
   }
 
-  async function doBiometricLogin() {
-    const errEl = document.getElementById('loginErr');
-    errEl.textContent = '';
-    const nrp = document.getElementById('loginEmail').value.trim() || localStorage.getItem('myrep_saved_nrp') || '';
-    if (!nrp) {
-      errEl.textContent = 'Ketik NRP terlebih dahulu sebelum masuk dengan biometrik.';
-      return;
-    }
-    if (!window.SimpleWebAuthnBrowser) {
-      errEl.textContent = 'Library biometrik belum termuat, muat ulang halaman.';
-      return;
-    }
-    const btn = document.getElementById('btnBioLogin');
-    btn.disabled = true;
-    try {
-      const optRes = await fetch(SUPABASE_URL + '/functions/v1/webauthn-login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'options', nrp })
-      });
-      const options = await optRes.json();
-      if (!optRes.ok) throw new Error(options.error || 'Biometrik belum terdaftar untuk NRP ini.');
-
-      const credential = await SimpleWebAuthnBrowser.startAuthentication(options);
-      const verRes = await fetch(SUPABASE_URL + '/functions/v1/webauthn-login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'verify', credential })
-      });
-      const verData = await verRes.json();
-      if (!verRes.ok || !verData.verified) throw new Error(verData.error || 'Verifikasi biometrik gagal.');
-
-      const { data: authData, error: authErr } = await sb.auth.verifyOtp({
-        email: verData.email,
-        token_hash: verData.token_hash,
-        type: 'magiclink'
-      });
-      if (authErr) throw authErr;
-
-      localStorage.setItem('myrep_saved_nrp', nrp);
-      currentUser = authData.user;
-      await loadProfile();
-      showApp();
-    } catch (err) {
-      errEl.textContent = err.message || 'Gagal masuk dengan biometrik.';
-    } finally {
-      btn.disabled = false;
-    }
+  function openMeetingModal() {
+    openModal(`
+      <div class="modal-title">Buat Meeting Baru</div>
+      <label class="lbl">Judul Meeting</label>
+      <input id="mtgTitle" class="inp" placeholder="Judul Meeting" />
+      <label class="lbl">Kode Presensi (mis. 1234)</label>
+      <input id="mtgCode" class="inp" value="1234" />
+      <div style="display:flex;gap:10px;margin-top:16px;">
+        <button class="btn-outline-navy" onclick="closeModal()">Batal</button>
+        <button class="btn-navy" onclick="closeModal();showToast('Meeting berhasil dibuat!')">Simpan</button>
+      </div>`);
   }
 
-  async function doLogin() {
-    let email = document.getElementById('loginEmail').value.trim();
-    const password = document.getElementById('loginPassword').value;
-    const errEl = document.getElementById('loginErr');
-    errEl.textContent = '';
-    if (!email || !password) { errEl.textContent = 'Isi NRP / email dan kata sandi.'; return; }
-    if (!email.includes('@')) { email = email.toLowerCase() + '@login.rep.local'; }
-
-    document.getElementById('btnDoLogin').disabled = true;
-    const { data, error } = await sb.auth.signInWithPassword({ email, password });
-    document.getElementById('btnDoLogin').disabled = false;
-
-    if (error) {
-      errEl.textContent = error.message;
-      return;
-    }
-    const rawNrp = document.getElementById('loginEmail').value.trim();
-    if (document.getElementById('rememberMe').checked) {
-      localStorage.setItem('myrep_saved_nrp', rawNrp);
-      localStorage.setItem('myrep_saved_pwd', password);
-    } else {
-      localStorage.removeItem('myrep_saved_nrp');
-      localStorage.removeItem('myrep_saved_pwd');
-    }
-    currentUser = data.user;
-    await loadProfile();
-    showApp();
+  function setPresenceMode(m) {
+    presenceMode = m;
+    document.getElementById('btnInMode').classList.toggle('active', m === 'in');
+    document.getElementById('btnOutMode').classList.toggle('active', m === 'out');
+    const t = new Date().toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit' });
+    document.getElementById('btnPresenceSubmit').textContent = m === 'in' ? `→ Presence In  ${t}` : `← Presence Out  ${t}`;
   }
 
-  async function logout() {
-    await sb.auth.signOut();
-    location.reload();
+  function openLocationPicker() {
+    openModal(`
+      <div class="modal-title">Location List</div>
+      ${LOCATIONS.map((l, i) => `<div class="modal-list-item" onclick="selectLocation(${i})">${l.name}</div>`).join('')}
+      <button class="btn-outline-navy" style="margin-top:12px;" onclick="closeModal()">Tutup</button>`);
   }
 
-  async function loadProfile() {
-    const { data } = await sb.from('employees').select('*').eq('id', currentUser.id).maybeSingle();
-    if (!data) return;
-    currentEmp = data;
-    document.getElementById('empName').textContent = data.full_name || '-';
-    document.getElementById('empMeta').textContent = `${data.employee_no || '-'} • ${data.department || '-'}`;
-    document.getElementById('empBadge').textContent = (data.role || 'employee').toUpperCase();
-    if (data.photo_url) {
-      document.getElementById('empPhoto').src = data.photo_url;
+  function selectLocation(i) {
+    selectedLoc = LOCATIONS[i];
+    document.getElementById('selectedLocName').textContent = selectedLoc.name;
+    if (absenMap && geoCircle) {
+      geoCircle.setLatLng([selectedLoc.lat, selectedLoc.lng]).setRadius(selectedLoc.r);
+      absenMap.setView([selectedLoc.lat, selectedLoc.lng], 16);
     }
+    closeModal();
   }
 
-  function refreshGPS() {
-    const el = document.getElementById('gpsStatus');
-    if (!navigator.geolocation) {
-      el.textContent = 'Browser ini tidak mendukung GPS.';
-      return;
+  function initMap() {
+    setPresenceMode(presenceMode);
+    if (!absenMap) {
+      absenMap = L.map('absenMap', { zoomControl: false }).setView([selectedLoc.lat, selectedLoc.lng], 16);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(absenMap);
+      geoCircle = L.circle([selectedLoc.lat, selectedLoc.lng], { color:'#F59E0B', fillColor:'#FCD34D', fillOpacity:0.35, radius:selectedLoc.r }).addTo(absenMap);
     }
-    el.textContent = 'Mencari sinyal GPS presisi tinggi...';
-    navigator.geolocation.getCurrentPosition(
-      pos => {
+    setTimeout(() => absenMap.invalidateSize(), 200);
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(pos => {
         lastCoords = pos.coords;
-        el.innerHTML = `<strong>GPS Terkunci</strong><br>Lat: ${pos.coords.latitude.toFixed(6)} | Lng: ${pos.coords.longitude.toFixed(6)}<br>Akurasi: ±${Math.round(pos.coords.accuracy)} meter`;
-      },
-      err => {
-        el.textContent = 'Gagal mengambil lokasi GPS: ' + err.message + '. Pastikan Izin Lokasi Safari aktif.';
-      },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
-    );
+        if (userMarker) userMarker.setLatLng([pos.coords.latitude, pos.coords.longitude]);
+        else userMarker = L.marker([pos.coords.latitude, pos.coords.longitude]).addTo(absenMap);
+        absenMap.setView([pos.coords.latitude, pos.coords.longitude], 16);
+      }, () => {}, { enableHighAccuracy:true, timeout:10000 });
+    }
   }
 
-  async function submitPresence(eventType) {
+  async function submitPresence() {
     if (!lastCoords) {
-      showToast('Lokasi GPS belum terkunci. Tekan Perbarui Lokasi GPS.');
-      refreshGPS();
-      return;
+      showToast('Mengambil sinyal GPS, coba tekan lagi...');
+      initMap(); return;
     }
-    const label = eventType === 'in' ? 'FINGER IN' : 'FINGER OUT';
-    if (!confirm(`Yakin melakukan ${label} sekarang?`)) return;
-
-    const payload = {
+    const label = presenceMode === 'in' ? 'Presence In' : 'Presence Out';
+    if (!confirm(`Yakin melakukan ${label} di ${selectedLoc.name}?`)) return;
+    const { error } = await sb.from('attendance_events').insert({
       employee_id: currentUser.id,
-      event_type: eventType,
+      event_type: presenceMode,
       captured_at: new Date().toISOString(),
       lat: lastCoords.latitude,
       lng: lastCoords.longitude,
       accuracy_m: lastCoords.accuracy,
       device_credential_id: getDeviceId(),
       source: 'ios_pwa'
-    };
-
-    const { error } = await sb.from('attendance_events').insert(payload);
-    if (error) {
-      showToast('Gagal menyimpan absensi: ' + error.message);
-      return;
-    }
-    const box = document.getElementById('lastAttendance');
-    box.classList.remove('hidden');
-    box.innerHTML = `<strong>${label} Berhasil!</strong><br>${new Date().toLocaleString('id-ID')}`;
-    showToast(`${label} berhasil tercatat.`);
+    });
+    if (error) { showToast('Gagal absensi: ' + error.message); return; }
+    showToast(`${label} berhasil tercatat!`);
+    document.getElementById('stAbsen').textContent = presenceMode === 'in' ? 'Sudah IN' : 'Sudah OUT';
+    document.getElementById('shiftStatusDot').classList.add('ok');
   }
 
-  function scoreStep1(s12) {
-    if (s12 <= 1) return 20;
-    if (s12 === 2) return 16;
-    if (s12 === 3) return 12;
-    if (s12 === 4) return 8;
-    if (s12 === 5) return 6;
-    if (s12 === 6) return 3;
-    return 0;
-  }
+  // RUMUS EKSAK 1PAMA (362/362 BARIS)
+  function scoreStep1(s12) { return s12<=1?20:s12===2?16:s12===3?12:s12===4?8:s12===5?6:s12===6?3:0; }
+  function scoreStep2(t36) { return t36<=7?8:t36===8?7:t36===9?6:t36===10?5:t36===11?4:t36===12?3:t36===13?2:1; }
+  function fmtDT(dt) { const p=n=>String(n).padStart(2,'0'); return `${p(dt.getDate())}/${p(dt.getMonth()+1)}/${dt.getFullYear()} ${p(dt.getHours())}:${p(dt.getMinutes())}`; }
 
-  function scoreStep2(total36) {
-    if (total36 <= 7) return 8;
-    if (total36 === 8) return 7;
-    if (total36 === 9) return 6;
-    if (total36 === 10) return 5;
-    if (total36 === 11) return 4;
-    if (total36 === 12) return 3;
-    if (total36 === 13) return 2;
-    return 1;
-  }
-
-  function fmtDateTimeID(dt) {
-    const pad = n => String(n).padStart(2, '0');
-    return `${pad(dt.getDate())}/${pad(dt.getMonth() + 1)}/${dt.getFullYear()} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
-  }
-
-  // Rumus eksak terverifikasi 362/362 baris rekap 1PAMA
   function calcFatigue() {
-    const s12 = parseInt(document.getElementById('ftwSleep12').value, 10);
-    const s36 = parseInt(document.getElementById('ftwSleep36').value, 10);
-    const total36 = s12 + s36;
+    const s12 = parseInt(document.getElementById('ftwSleep12').value,10);
+    const s36 = parseInt(document.getElementById('ftwSleep36').value,10);
+    const t36 = s12 + s36;
     const wake = document.getElementById('ftwWake').value || '05:00';
     const meds = document.getElementById('ftwMeds').checked;
     const prob = document.getElementById('ftwProblem').checked;
-
     const now = new Date();
     const [wh, wm] = wake.split(':').map(Number);
-    let wakeDt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), wh, wm);
-    if (wakeDt > now) wakeDt.setDate(wakeDt.getDate() - 1);
-    const awake = Math.max(0, Math.floor((now - wakeDt) / 3600000));
-
-    const p1 = scoreStep1(s12);
-    const p2 = scoreStep2(total36);
-    const baseScore = p1 + p2;
-    const p3 = awake > total36 ? (awake - total36) : 0;
-    const total = baseScore + p3;
-
-    let status = 'Kerja Normal';
-    let color = 'var(--success)';
-    let addHours = Math.max(0, Math.min(24, s36 + (9 - baseScore) - awake));
-
-    if (s12 < 6 || total >= 9 || meds || prob) {
-      status = 'Tidak Boleh Bekerja';
-      color = 'var(--danger)';
-      addHours = 0;
-    } else if (total >= 7) {
-      status = 'Di Bawah Pengawasan Khusus';
-      color = 'var(--warn)';
-    }
-
-    const fatigueDt = new Date(now.getTime() + addHours * 3600000);
-    return { s12, s36, total36, wake, meds, prob, awake, total, status, color, fatigueTime: fmtDateTimeID(fatigueDt) };
+    let wDt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), wh, wm);
+    if (wDt > now) wDt.setDate(wDt.getDate() - 1);
+    const awake = Math.max(0, Math.floor((now - wDt) / 3600000));
+    const base = scoreStep1(s12) + scoreStep2(t36);
+    const total = base + (awake > t36 ? awake - t36 : 0);
+    let status = 'Kerja Normal', color = 'var(--success)', addH = Math.max(0, Math.min(24, s36 + (9 - base) - awake));
+    if (s12 < 6 || total >= 9 || meds || prob) { status = 'Tidak Boleh Bekerja'; color = 'var(--danger)'; addH = 0; }
+    else if (total >= 7) { status = 'Di Bawah Pengawasan Khusus'; color = 'var(--warn)'; }
+    return { s12, s36, t36, wake, meds, prob, awake, total, status, color, fatigueTime: fmtDT(new Date(now.getTime() + addH*3600000)) };
   }
 
   function previewFatigue() {
     const f = calcFatigue();
     document.getElementById('fatiguePreview').innerHTML =
-      `<div>Total Score: <strong>${f.total}</strong> (Tidur 36j: ${f.total36}j • Terjaga ${f.awake}j)</div>` +
+      `<div>Total Score: <strong>${f.total}</strong> (Tidur 36j: ${f.t36}j • Terjaga ${f.awake}j)</div>` +
       `<div style="margin-top:4px;">Jam Prediksi Fatigue: <strong>${f.fatigueTime}</strong></div>` +
       `<div style="margin-top:6px;">Status: <span class="badge" style="background:${f.color}">${f.status.toUpperCase()}</span></div>`;
   }
@@ -926,24 +1177,203 @@
   async function submitFtw() {
     if (!confirm('Yakin simpan data Fit To Work (FTW)?')) return;
     const f = calcFatigue();
-    const payload = {
+    const { error } = await sb.from('ftw_submissions').insert({
       employee_id: currentUser.id,
-      shift_no: parseInt(document.getElementById('ftwShift').value, 10),
+      shift_no: parseInt(document.getElementById('ftwShift').value,10),
       unit: document.getElementById('ftwUnit').value.trim() || '-',
-      sleep_12h: `${f.s12} JAM`,
-      sleep_36h: `${f.s36} JAM`,
-      wake_time: f.wake,
-      drowsy_meds: f.meds,
-      has_problem: f.prob,
-      onsite: true,
+      sleep_12h: `${f.s12} JAM`, sleep_36h: `${f.s36} JAM`, wake_time: f.wake,
+      drowsy_meds: f.meds, has_problem: f.prob, onsite: true,
       submitted_at: new Date().toISOString()
-    };
-    const { error } = await sb.from('ftw_submissions').insert(payload);
-    if (error) {
-      showToast('Gagal menyimpan FTW: ' + error.message);
-      return;
+    });
+    if (error) { showToast('Gagal simpan FTW: ' + error.message); return; }
+    showToast(`FTW tersimpan! ${f.status} | ${f.fatigueTime}`);
+    document.getElementById('stFtw').textContent = 'Sudah';
+    openPage('ftw');
+  }
+
+  async function loadFtwToday() {
+    document.getElementById('ftwDate').textContent = new Date().toLocaleDateString('id-ID');
+    const start = new Date(); start.setHours(0,0,0,0);
+    const { data } = await sb.from('ftw_submissions').select('*').eq('employee_id', currentUser.id).gte('submitted_at', start.toISOString()).order('submitted_at', { ascending:false }).limit(1).maybeSingle();
+    if (data) {
+      document.getElementById('ftwShiftDisp').textContent = 'Shift ' + data.shift_no;
+      document.getElementById('ftwUnitDisp').textContent = data.unit || '-';
+      document.getElementById('ftwTodayBar').textContent = 'Sudah Submit FTW';
+      document.getElementById('stFtw').textContent = 'Sudah';
     }
-    showToast(`FTW tersimpan! Status: ${f.status} | Fatigue: ${f.fatigueTime}`);
+  }
+
+  async function loadAtr() {
+    document.getElementById('atrName').textContent = currentEmp?.full_name || '-';
+    document.getElementById('atrNrp').textContent = 'NRP: ' + (currentEmp?.employee_no || '-');
+    const { data } = await sb.from('attendance_events').select('*').eq('employee_id', currentUser.id).order('captured_at', { ascending:false }).limit(30);
+    const box = document.getElementById('atrHistory');
+    if (!data || data.length === 0) { box.textContent = 'Belum ada catatan absensi pada bulan ini.'; return; }
+    box.innerHTML = data.map(r => `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:12.5px;"><strong>${r.event_type.toUpperCase()}</strong><span>${new Date(r.captured_at).toLocaleString('id-ID')}</span></div>`).join('');
+  }
+
+  // KONFIRMASI PENDAFTARAN PERANGKAT SAAT PERTAMA LOGIN
+  function checkFirstLoginDevice() {
+    const key = 'myrep_device_registered_' + (currentUser?.id || '');
+    if (localStorage.getItem(key)) return;
+    const ua = navigator.userAgent;
+    const devLabel = ua.includes('iPhone') ? 'iPhone (Safari PWA)' : ua.includes('Android') ? 'Android (Chrome PWA)' : 'Web Browser';
+    openModal(`
+      <div class="modal-title">Konfirmasi Pendaftaran Perangkat</div>
+      <div style="font-size:13.5px;line-height:1.5;color:var(--muted);margin-bottom:12px;">
+        Ini adalah login pertama Anda di perangkat ini. Apakah Anda ingin mendaftarkan perangkat berikut untuk akun <strong>${currentEmp?.employee_no || '-'}</strong>?
+      </div>
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:12.5px;margin-bottom:16px;">
+        <div><strong>Jenis:</strong> ${devLabel}</div>
+        <div style="margin-top:4px;word-break:break-all;"><strong>Device ID:</strong> ${getDeviceId()}</div>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button class="btn-outline-navy" onclick="closeModal()">Nanti</button>
+        <button class="btn-navy" onclick="confirmDeviceRegistration('${key}')">Ya, Daftarkan</button>
+      </div>`);
+  }
+
+  function confirmDeviceRegistration(key) {
+    localStorage.setItem(key, '1');
+    closeModal();
+    showToast('Perangkat berhasil didaftarkan untuk akun ini!');
+  }
+
+  // BIOMETRIK WEBAUTHN
+  async function onToggleBio(chk) {
+    if (chk.checked) {
+      await registerBiometric(chk);
+    } else {
+      localStorage.removeItem('myrep_bio_enabled');
+      showToast('Login biometrik dinonaktifkan.');
+    }
+  }
+
+  async function registerBiometric(chk) {
+    if (!window.SimpleWebAuthnBrowser) { showToast('Library biometrik belum siap.'); if (chk) chk.checked = false; return; }
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      const headers = { 'Content-Type':'application/json', 'Authorization':'Bearer ' + session.access_token };
+      const optRes = await fetch(SUPABASE_URL + '/functions/v1/webauthn-register', { method:'POST', headers, body:JSON.stringify({ action:'options' }) });
+      const options = await optRes.json();
+      if (!optRes.ok) throw new Error(options.error || 'Gagal membuat challenge.');
+      const credential = await SimpleWebAuthnBrowser.startRegistration(options);
+      const verRes = await fetch(SUPABASE_URL + '/functions/v1/webauthn-register', {
+        method:'POST', headers,
+        body:JSON.stringify({ action:'verify', credential, device_name: navigator.userAgent.includes('iPhone') ? 'iPhone PWA' : 'Android PWA' })
+      });
+      const verData = await verRes.json();
+      if (!verRes.ok || !verData.verified) throw new Error(verData.error || 'Verifikasi server gagal.');
+      localStorage.setItem('myrep_bio_enabled', '1');
+      showToast('Login Face ID / Sidik Jari aktif!');
+    } catch (err) {
+      if (chk) chk.checked = false;
+      showToast('Gagal aktifkan biometrik: ' + (err.message || err));
+    }
+  }
+
+  async function doBiometricLogin() {
+    const errEl = document.getElementById('loginErr'); errEl.textContent = '';
+    const nrp = document.getElementById('loginEmail').value.trim() || localStorage.getItem('myrep_saved_nrp') || '';
+    if (!nrp) { errEl.textContent = 'Ketik NRP terlebih dahulu.'; return; }
+    try {
+      const optRes = await fetch(SUPABASE_URL + '/functions/v1/webauthn-login', {
+        method:'POST', headers:{ 'Content-Type':'application/json' },
+        body:JSON.stringify({ action:'options', nrp })
+      });
+      const options = await optRes.json();
+      if (!optRes.ok) throw new Error(options.error || 'Biometrik belum terdaftar.');
+      const credential = await SimpleWebAuthnBrowser.startAuthentication(options);
+      const verRes = await fetch(SUPABASE_URL + '/functions/v1/webauthn-login', {
+        method:'POST', headers:{ 'Content-Type':'application/json' },
+        body:JSON.stringify({ action:'verify', credential })
+      });
+      const verData = await verRes.json();
+      if (!verRes.ok || !verData.verified) throw new Error(verData.error || 'Verifikasi gagal.');
+      const { data: authData, error: authErr } = await sb.auth.verifyOtp({ email:verData.email, token_hash:verData.token_hash, type:'magiclink' });
+      if (authErr) throw authErr;
+      currentUser = authData.user;
+      await loadProfile();
+      showApp();
+    } catch (err) {
+      errEl.textContent = err.message || 'Gagal masuk dengan biometrik.';
+    }
+  }
+
+  async function doLogin() {
+    let email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    const errEl = document.getElementById('loginErr'); errEl.textContent = '';
+    if (!email || !password) { errEl.textContent = 'Isi NRP / NIK dan kata sandi.'; return; }
+    if (!email.includes('@')) email = email.toLowerCase() + '@login.rep.local';
+    document.getElementById('btnDoLogin').disabled = true;
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    document.getElementById('btnDoLogin').disabled = false;
+    if (error) { errEl.textContent = error.message; return; }
+    const rawNrp = document.getElementById('loginEmail').value.trim();
+    if (document.getElementById('rememberMe').checked) {
+      localStorage.setItem('myrep_saved_nrp', rawNrp);
+      localStorage.setItem('myrep_saved_pwd', password);
+    }
+    currentUser = data.user;
+    await loadProfile();
+    showApp();
+  }
+
+  async function loadProfile() {
+    const { data } = await sb.from('employees').select('*').eq('id', currentUser.id).maybeSingle();
+    if (!data) return;
+    currentEmp = data;
+    const name = data.full_name || '-';
+    const nrp = data.employee_no || '-';
+    const dept = data.department || '-';
+    document.getElementById('profName').textContent = name;
+    document.getElementById('profMeta').textContent = `${nrp} • ${dept}`;
+    document.getElementById('profBadge').textContent = (data.role || 'EMPLOYEE').toUpperCase();
+    document.getElementById('ftwEmpName').textContent = name;
+    document.getElementById('ftwEmpNrp').textContent = nrp;
+    document.getElementById('mapNrp').textContent = nrp;
+    document.getElementById('mapNama').textContent = name;
+    document.getElementById('mapDept').textContent = dept;
+    document.getElementById('mapDevId').textContent = getDeviceId();
+    document.getElementById('ipeakName').textContent = name;
+    document.getElementById('trUser').innerHTML = `No. NRP : ${nrp}<br>Nama : ${name}<br>Dept : ${dept}`;
+    if (data.photo_url) {
+      document.getElementById('profPhoto').src = data.photo_url;
+      document.getElementById('ftwPhoto').src = data.photo_url;
+    }
+    await loadFtwToday();
+  }
+
+  function showApp() {
+    document.getElementById('viewLogin').classList.add('hidden');
+    document.getElementById('viewApp').classList.remove('hidden');
+    openPage('home');
+    checkFirstLoginDevice();
+  }
+
+  function refreshAll() { loadProfile(); showToast('Data diperbarui.'); }
+  async function logout() { await sb.auth.signOut(); location.reload(); }
+
+  async function init() {
+    updateGreeting(); rotateQuote(); setInterval(rotateQuote, 5000);
+    if (localStorage.getItem('myrep_dark') === '1') {
+      document.body.classList.add('dark');
+      document.getElementById('chkDark').checked = true;
+    }
+    if (localStorage.getItem('myrep_bio_enabled') === '1') {
+      document.getElementById('chkBio').checked = true;
+    }
+    const sn = localStorage.getItem('myrep_saved_nrp');
+    const sp = localStorage.getItem('myrep_saved_pwd');
+    if (sn) document.getElementById('loginEmail').value = sn;
+    if (sp) document.getElementById('loginPassword').value = sp;
+    const { data: { session } } = await sb.auth.getSession();
+    if (session && session.user) {
+      currentUser = session.user;
+      await loadProfile();
+      showApp();
+    }
   }
 
   init();
