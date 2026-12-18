@@ -474,6 +474,71 @@
       opacity: 0.6;
       cursor: not-allowed;
     }
+    .ftw-q-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      margin: 14px 0 8px;
+      color: var(--text);
+    }
+    .ftw-btn-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .ftw-btn-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .ftw-opt-btn {
+      padding: 13px 6px;
+      border-radius: 10px;
+      border: 1.5px solid #2196F3;
+      background: var(--card);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.15s, color 0.15s;
+    }
+    .ftw-opt-btn.active {
+      background: #0288D1;
+      color: #FFFFFF;
+      border-color: #0288D1;
+    }
+    .ftw-opt-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn-amber {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      background: #FFB300;
+      color: #FFFFFF;
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      margin-bottom: 6px;
+    }
+    .btn-amber:active { opacity: 0.85; }
+    .btn-ftw-submit {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      background: #0288D1;
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -721,7 +786,7 @@
       </div>
     </div>
 
-    <!-- ===== PAGE: FTW INPUT ===== -->
+    <!-- ===== PAGE: FTW INPUT (MODEL TOMBOL 3x3) ===== -->
     <div id="pageFtwInput" class="page-body hidden">
       <div class="card">
         <label class="lbl" style="margin-top:0;">Lokasi Kerja</label>
@@ -739,7 +804,7 @@
         </select>
         <label class="lbl">Nomor Lambung / Unit</label>
         <input id="ftwUnit" class="inp" type="text" placeholder="Contoh: DT124 / LV01 / Office" />
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px;">
           <div>
             <label class="lbl">Pola Shift</label>
             <select id="ftwShiftPattern" class="sel"><option value="2">2 Shift</option><option value="3">3 Shift</option></select>
@@ -749,26 +814,38 @@
             <select id="ftwShift" class="sel"><option value="1">Shift 1</option><option value="2">Shift 2</option><option value="3">Shift 3</option></select>
           </div>
         </div>
-        <label class="lbl">Tidur 12 Jam Terakhir (Hari Ini)</label>
-        <select id="ftwSleep12" class="sel" onchange="previewFatigue()">
-          <option value="1">KR 1 JAM</option><option value="2">2 JAM</option><option value="3">3 JAM</option>
-          <option value="4">4 JAM</option><option value="5">5 JAM</option><option value="6">6 JAM</option>
-          <option value="7" selected>7 JAM</option><option value="8">8 JAM</option><option value="9">LBH 9 JAM</option>
-        </select>
-        <label class="lbl">Tidur Kemarin (36 Jam Terakhir)</label>
-        <select id="ftwSleep36" class="sel" onchange="previewFatigue()">
-          <option value="1">KR 1 JAM</option><option value="2">2 JAM</option><option value="3">3 JAM</option>
-          <option value="4">4 JAM</option><option value="5">5 JAM</option><option value="6">6 JAM</option>
-          <option value="7" selected>7 JAM</option><option value="8">8 JAM</option><option value="9">LBH 9 JAM</option>
-        </select>
-        <label class="lbl">Jam Bangun</label>
-        <input id="ftwWake" class="inp" type="time" value="05:00" onchange="previewFatigue()" />
-        <div style="display:flex;gap:16px;margin:12px 0;">
-          <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;"><input id="ftwMeds" type="checkbox" onchange="previewFatigue()" /> Minum Obat Ngantuk</label>
-          <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;"><input id="ftwProblem" type="checkbox" onchange="previewFatigue()" /> Punya Masalah</label>
+
+        <input type="hidden" id="ftwSleep12" value="7" />
+        <input type="hidden" id="ftwSleep36" value="7" />
+        <input type="hidden" id="ftwWake" value="17:00" />
+        <input type="checkbox" id="ftwMeds" class="hidden" />
+        <input type="checkbox" id="ftwProblem" class="hidden" />
+
+        <div class="ftw-q-title">Berapa Jumlah Jam Anda Tidur Dalam 12 Jam Terakhir ?</div>
+        <div id="gridSleep12" class="ftw-btn-grid-3"></div>
+        <button type="button" class="btn-amber" onclick="resetFtwChoice('sleep12')">UBAH JUMLAH TIDUR</button>
+
+        <div class="ftw-q-title">Berapa Jumlah Jam Anda Tidur Dalam 36 Jam Terakhir ?</div>
+        <div id="gridSleep36" class="ftw-btn-grid-3"></div>
+        <button type="button" class="btn-amber" onclick="resetFtwChoice('sleep36')">RUBAH JUMLAH TIDUR KEMARIN</button>
+
+        <div class="ftw-q-title">Jam berapa Anda Bangun ?</div>
+        <div id="gridWake" class="ftw-btn-grid-3"></div>
+
+        <div class="ftw-q-title">Apakah Anda Mengkonsumsi Obat yang Dapat Menyebabkan Kantuk ?</div>
+        <div id="gridMeds" class="ftw-btn-grid-2">
+          <button type="button" class="ftw-opt-btn active" onclick="pickFtwBool('meds', false, this)">TIDAK</button>
+          <button type="button" class="ftw-opt-btn" onclick="pickFtwBool('meds', true, this)">IYA</button>
         </div>
-        <div id="fatiguePreview" style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:13px;margin-bottom:14px;"></div>
-        <button class="btn-navy" onclick="submitFtw()">SIMPAN FTW</button>
+
+        <div class="ftw-q-title">Apakah Anda Punya Masalah ?</div>
+        <div id="gridProblem" class="ftw-btn-grid-2">
+          <button type="button" class="ftw-opt-btn active" onclick="pickFtwBool('problem', false, this)">TIDAK</button>
+          <button type="button" class="ftw-opt-btn" onclick="pickFtwBool('problem', true, this)">IYA</button>
+        </div>
+
+        <div id="fatiguePreview" style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:13px;margin:14px 0;"></div>
+        <button type="button" class="btn-ftw-submit" onclick="submitFtw()">SUBMIT</button>
       </div>
     </div>
 
@@ -1136,7 +1213,8 @@
       title.textContent = 'Fit To Work (FTW)'; sub.textContent = ''; hdr.classList.add('blue');
       loadFtwToday();
     } else if (page === 'ftwInput') {
-      title.textContent = 'Input Fit To Work'; sub.textContent = ''; hdr.classList.add('blue');
+      title.textContent = 'FTW Input'; sub.textContent = ''; hdr.classList.add('blue');
+      initFtwButtons();
       previewFatigue();
     } else if (page === 'p2h') {
       title.textContent = 'P2H'; sub.textContent = ''; hdr.classList.add('blue');
@@ -1304,12 +1382,25 @@
       return;
     }
 
-    const label = presenceMode === 'in' ? 'Presence In' : 'Presence Out';
+    if (presenceMode === 'in') {
+      window.pendingPresenceIn = {
+        locName: selectedLoc.name,
+        dist,
+        lat: lastCoords.latitude,
+        lng: lastCoords.longitude,
+        acc: lastCoords.accuracy || null
+      };
+      showToast('Silakan isi FTW terlebih dahulu. Absen IN akan tercatat otomatis setelah SUBMIT FTW.');
+      openPage('ftwInput');
+      return;
+    }
+
+    const label = 'Presence Out';
     if (!confirm(`Yakin melakukan ${label} di ${selectedLoc.name} (jarak ${dist} m)?`)) return;
     const { error } = await sb.from('attendance_events').insert({
       employee_id: currentUser.id,
       kind: 'presence',
-      event_type: presenceMode,
+      event_type: 'out',
       latitude: lastCoords.latitude,
       longitude: lastCoords.longitude,
       accuracy: lastCoords.accuracy || null,
@@ -1320,7 +1411,7 @@
     });
     if (error) { showToast('Gagal absensi: ' + error.message); return; }
     showToast(`${label} berhasil tercatat! (jarak ${dist} m)`);
-    document.getElementById('stAbsen').textContent = presenceMode === 'in' ? 'Sudah IN' : 'Sudah OUT';
+    document.getElementById('stAbsen').textContent = 'Sudah OUT';
     document.getElementById('shiftStatusDot').classList.add('ok');
   }
 
@@ -1349,6 +1440,80 @@
     return { s12, s36, t36, wake, meds, prob, awake, total, status, color, fatigueTime: fmtDT(new Date(now.getTime() + addH*3600000)) };
   }
 
+  const FTW_SLEEP_OPTS = [
+    { val: 1, label: 'KR 1 JAM' }, { val: 2, label: '2 JAM' }, { val: 3, label: '3 JAM' },
+    { val: 4, label: '4 JAM' }, { val: 5, label: '5 JAM' }, { val: 6, label: '6 JAM' },
+    { val: 7, label: '7 JAM' }, { val: 8, label: '8 JAM' }, { val: 9, label: 'LBH 9 JAM' }
+  ];
+  const FTW_WAKE_OPTS = ['13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00','21:00'];
+
+  function shuffleArr(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function renderFtwSleepGrid(gridId, inputId, opts) {
+    const box = document.getElementById(gridId);
+    const curVal = Number(document.getElementById(inputId).value);
+    if (!box) return;
+    box.innerHTML = opts.map(o =>
+      `<button type="button" class="ftw-opt-btn ${o.val === curVal ? 'active' : ''}" onclick="pickFtwSleep('${gridId}','${inputId}',${o.val},this)">${o.label}</button>`
+    ).join('');
+  }
+
+  function renderFtwWakeGrid() {
+    const box = document.getElementById('gridWake');
+    const curVal = document.getElementById('ftwWake').value;
+    if (!box) return;
+    box.innerHTML = FTW_WAKE_OPTS.map(t =>
+      `<button type="button" class="ftw-opt-btn ${t === curVal ? 'active' : ''}" onclick="pickFtwWake('${t}',this)">${t}</button>`
+    ).join('');
+  }
+
+  function initFtwButtons() {
+    renderFtwSleepGrid('gridSleep12', 'ftwSleep12', shuffleArr(FTW_SLEEP_OPTS));
+    renderFtwSleepGrid('gridSleep36', 'ftwSleep36', shuffleArr(FTW_SLEEP_OPTS));
+    renderFtwWakeGrid();
+  }
+
+  function pickFtwSleep(gridId, inputId, val, btn) {
+    document.getElementById(inputId).value = String(val);
+    document.querySelectorAll('#' + gridId + ' .ftw-opt-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    previewFatigue();
+  }
+
+  function resetFtwChoice(which) {
+    if (which === 'sleep12') {
+      document.getElementById('ftwSleep12').value = '7';
+      renderFtwSleepGrid('gridSleep12', 'ftwSleep12', shuffleArr(FTW_SLEEP_OPTS));
+    } else if (which === 'sleep36') {
+      document.getElementById('ftwSleep36').value = '7';
+      renderFtwSleepGrid('gridSleep36', 'ftwSleep36', shuffleArr(FTW_SLEEP_OPTS));
+    }
+    previewFatigue();
+  }
+
+  function pickFtwWake(timeStr, btn) {
+    document.getElementById('ftwWake').value = timeStr;
+    document.querySelectorAll('#gridWake .ftw-opt-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    previewFatigue();
+  }
+
+  function pickFtwBool(which, val, btn) {
+    const gridId = which === 'meds' ? 'gridMeds' : 'gridProblem';
+    const chkId = which === 'meds' ? 'ftwMeds' : 'ftwProblem';
+    document.getElementById(chkId).checked = val;
+    document.querySelectorAll('#' + gridId + ' .ftw-opt-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    previewFatigue();
+  }
+
   function previewFatigue() {
     const f = calcFatigue();
     document.getElementById('fatiguePreview').innerHTML =
@@ -1370,8 +1535,32 @@
       submitted_at: new Date().toISOString()
     });
     if (error) { showToast('Gagal simpan FTW: ' + error.message); return; }
-    showToast(`FTW tersimpan! ${f.status} | ${f.fatigueTime}`);
     document.getElementById('stFtw').textContent = 'Sudah';
+    if (window.pendingPresenceIn) {
+      const p = window.pendingPresenceIn;
+      const { error: errAbs } = await sb.from('attendance_events').insert({
+        employee_id: currentUser.id,
+        kind: 'presence',
+        event_type: 'in',
+        latitude: p.lat,
+        longitude: p.lng,
+        accuracy: p.acc,
+        is_mocked: false,
+        status: 'valid',
+        device_credential_id: getDeviceId(),
+        client_time: new Date().toISOString()
+      });
+      window.pendingPresenceIn = null;
+      if (errAbs) {
+        showToast(`FTW tersimpan, tapi Absen IN gagal: ${errAbs.message}`);
+      } else {
+        document.getElementById('stAbsen').textContent = 'Sudah IN';
+        document.getElementById('shiftStatusDot').classList.add('ok');
+        showToast(`FTW & Absen IN berhasil tercatat! (${p.locName}, jarak ${p.dist} m)`);
+      }
+    } else {
+      showToast(`FTW tersimpan! ${f.status} | ${f.fatigueTime}`);
+    }
     openPage('ftw');
   }
 
@@ -1779,10 +1968,12 @@
     const { data, error } = await sb.from('health_records').select('*').eq('employee_id', currentUser.id).order('checked_at', { ascending:false }).limit(15);
     if (error || !data || data.length === 0) { box.textContent = 'Belum ada riwayat pemeriksaan.'; return; }
     box.innerHTML = data.map(r => {
-      const fit = r.fit_status === 'FIT';
+      const hasIssue = !!(r.has_symptoms || r.chest_pain || r.shortness_of_breath || r.heartburn || r.cold_sweat);
+      const st = r.fit_status || (hasIssue ? 'PERLU_PEMERIKSAAN' : 'FIT');
+      const fit = st === 'FIT';
       return `<div style="display:flex;align-items:center;gap:10px;text-align:left;padding:10px 0;border-bottom:1px solid var(--border);font-size:12.5px;">
         <span style="font-size:18px;">${fit ? '✅' : '⚠️'}</span>
-        <div><strong>${r.fit_status || '-'} • ${r.company || '-'}</strong><div style="color:var(--muted);font-size:11px;">${r.notes || '-'}<br/>${r.checked_at ? new Date(r.checked_at).toLocaleString('id-ID') : ''}</div></div>
+        <div><strong>${st} • ${r.company || '-'}</strong><div style="color:var(--muted);font-size:11px;">${r.notes || '-'}<br/>${r.checked_at ? new Date(r.checked_at).toLocaleString('id-ID') : ''}</div></div>
       </div>`;
     }).join('');
   }
@@ -1801,8 +1992,7 @@
       shortness_of_breath: breath,
       heartburn: heartburn,
       cold_sweat: coldSweat,
-      fit_status: anyIssue ? 'PERLU_PEMERIKSAAN' : 'FIT',
-      notes: anyIssue ? 'Ada keluhan gejala kesehatan harian' : 'Tidak ada keluhan'
+      notes: anyIssue ? '[PERLU_PEMERIKSAAN] Ada keluhan gejala kesehatan harian' : '[FIT] Tidak ada keluhan'
     });
     if (error) { showToast('Gagal simpan kesehatan: ' + error.message); return; }
     document.getElementById('kesOtherCo').value = '';
