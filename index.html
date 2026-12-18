@@ -1659,17 +1659,23 @@
       }
     }
   }
+  // Nama perangkat otomatis, mis. "iPhone - Budi Santoso". "Web" membedakannya dari aplikasi Android (APK).
+  function labelPerangkat() {
+    const ua = navigator.userAgent;
+    const jenis = ua.includes('iPhone') ? 'iPhone' : ua.includes('Android') ? 'Web Android' : 'Web';
+    const nama = currentEmp && currentUser && currentEmp.id === currentUser.id ? (currentEmp.full_name || '').trim() : '';
+    return nama ? `${jenis} - ${nama}` : jenis;
+  }
   function renderGateNeedRegister(title, body) {
     title.textContent = 'Daftarkan perangkat';
-    const ua = navigator.userAgent;
-    const defLabel = ua.includes('iPhone') ? 'iPhone saya' : ua.includes('Android') ? 'HP Android saya' : 'HP saya';
     body.innerHTML = `<div class="card">
       <p style="font-size:13.5px;line-height:1.55;margin-top:0;">Agar absensi aman, akun Anda hanya boleh dipakai di satu HP. HP ini perlu didaftarkan dan disetujui admin sebelum bisa dipakai absen.</p>
       <label class="lbl">Nama perangkat</label>
-      <input id="gateLabel" class="inp" type="text" value="${defLabel}" placeholder="Contoh: HP Samsung A07" />
+      <input id="gateLabel" class="inp" type="text" placeholder="Contoh: HP Samsung A07" />
       <div id="gateErr" style="color:var(--danger);font-size:12.5px;margin-top:10px;"></div>
       <button id="btnGateReg" class="btn-navy" style="margin-top:16px;" onclick="registerDeviceToSupabase()">Daftarkan perangkat ini</button>
     </div>`;
+    document.getElementById('gateLabel').value = labelPerangkat();
   }
   function renderGatePending(title, body) {
     title.textContent = 'Menunggu persetujuan';
@@ -1699,7 +1705,7 @@
     btn.disabled = true; btn.textContent = 'Memproses…';
     try {
       const cred = crypto.randomUUID ? crypto.randomUUID() : 'pwa-' + Date.now() + '-' + Math.random().toString(36).slice(2);
-      const label = document.getElementById('gateLabel').value.trim() || 'HP saya';
+      const label = document.getElementById('gateLabel').value.trim() || labelPerangkat();
       const platform = navigator.userAgent.includes('iPhone') ? 'ios' : 'android';
       const { error } = await sb.from('devices').insert({
         employee_id: currentUser.id,
