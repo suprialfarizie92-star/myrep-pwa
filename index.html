@@ -441,11 +441,12 @@ const KALIMAT_HARIAN = [
   "Semangat berkarya dengan budaya kerja aman dan jujur."
 ];
 
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const SUPABASE_URL = 'https://kjbsmftecmltintlcfgc.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtqYnNtZnRlY21sdGludGxjZmdjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0NTc1MTEsImV4cCI6MjExMDAzMzUxMX0.CRToeONIvpPRexrLezJnnE5ANwx2qeBmlA-E3QBR1No';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let currentUser = null, currentEmp = null;
+let pengawas = false;
 
 // ==================== ALAT BANTU ====================
 const $ = id => document.getElementById(id);
@@ -459,8 +460,17 @@ const tglISO = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate()
 const tglID = d => `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()}`;
 const jam = d => `${p2(d.getHours())}:${p2(d.getMinutes())}`;
 const waktu = iso => { const d = new Date(iso); return iso && !isNaN(d) ? `${tglID(d)} ${jam(d)}` : '-'; };
-const awalHari = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
-const hariIni = iso => !!iso && tglISO(new Date(iso)) === tglISO(new Date());
+const JAM = 3600000, jamLalu = n => new Date(Date.now() - n * JAM).toISOString();
+// Batas mengikuti shift, bukan jam 00.00, supaya shift malam tidak terpotong.
+const BERLAKU = 14; // jam berlakunya FTW dan P2H, sama dengan aturan di server
+const masihBerlaku = iso => !!iso && Date.now() - new Date(iso) < BERLAKU * JAM;
+const hariKerja = d => tglISO(new Date(new Date(d).getTime() - 4 * JAM)); // hari kerja dimulai jam 04.00
+/** Status shift berjalan dari daftar absen [{ arah, t }]. Masuk berlaku 18 jam; sesudah pulang terbuka lagi setelah 6 jam. */
+function statusShift(daftar) {
+  const r = daftar.filter(x => x.arah && x.t).map(x => ({ arah: x.arah, t: +new Date(x.t) })).sort((a, b) => b.t - a.t), akhir = r[0], kini = Date.now();
+  if (!akhir || kini - akhir.t >= (akhir.arah === 'in' ? 18 : 6) * JAM) return { in: false, out: false };
+  return akhir.arah === 'in' ? { in: true, out: false } : { in: r.some(x => x.arah === 'in' && akhir.t - x.t < 18 * JAM), out: true };
+}
 const baca = (k, kosong) => { try { return JSON.parse(localStorage.getItem(k)) ?? kosong; } catch { return kosong; } };
 const simpan = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 const uuid = () => crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
@@ -740,6 +750,7 @@ const MENU = () => {
   return [
     ['Layanan Utama', [['Absensi', 'event_available_rounded', p, 'absensi'], ['FTW', 'fact_check_rounded', a, 'ftw'], ['P2H', 'build_circle_rounded', p, 'p2h'], ['SAP', 'health_and_safety_rounded', '#D92626', 'sap']]],
     ['Operasional &amp; K3LH', [['Meeting', 'groups_rounded', p, 'meeting'], ['Transport', 'directions_bus_rounded', '#0284C7', 'transport'], ['K3LH', 'verified_user_rounded', '#15803D', 'k3lh'], ['Tanda Tangan', 'draw_rounded', p, 'ttd'], ['Induksi', 'co_present_rounded', '#D97706', 'induksi'], ['Pakta', 'handshake_rounded', '#0F766E', 'pakta'], ['Bantuan', 'support_agent_rounded', p, 'bantuan'], ['iPeak', 'menu_book_rounded', '#4F46E5', 'ipeak']]],
+    ...(pengawas ? [['Pengawas', [['Peringatan', 'notifications_active_outlined', '#D92626', 'peringatan']]]] : []),
     ['Info Pribadi', [['ATR Pribadi', 'access_time_filled_rounded', p, 'atr'], ['Kesehatan', 'medical_information_rounded', a, 'kesehatan', 'baru']]]
   ];
 };
@@ -749,11 +760,11 @@ TAB.home = {
     el.innerHTML = `<div data-bar></div><div class="page">
       <div class="shift"><div class="atas">${ic('today_rounded')}Status Shift Hari Ini<u></u></div><div class="chips"></div></div>
       <div class="cari">${ic('search_rounded')}<input type="search" aria-label="Cari menu" placeholder="Cari menu (mis. FTW, P2H, SAP)..." /></div>
-      <div data-antre></div><div data-menu></div></div>`;
+      <div data-antre></div><div data-info></div><div data-menu></div></div>`;
     on(el, '.cari input', 'input', () => this.menu());
     this.gambar(); this.menu(); this.antrean();
   },
-  lanjut() { this.gambar(); this.menu(); this.status(); },
+  lanjut() { this.gambar(); this.menu(); this.status(); this.info(); },
   gambar() {
     this.el.querySelector('[data-bar]').outerHTML = `<div data-bar style="display:contents">${bilah({ judul: esc(nama()), sub: `${esc(nrp())} • ${esc(dept())}`, kembali: false, aksi: tombolBar('refresh_rounded', 'Muat Ulang', 'onclick="TAB.home.muatUlang()"') + tombolBar('logout_rounded', 'Keluar', 'onclick="logout()"') })}</div>`;
     const kls = v => v === 'Belum' ? '' : v === 'TIDAK FIT' ? 'awas' : 'ok';
@@ -773,18 +784,31 @@ TAB.home = {
     this.el.querySelector('[data-antre]').innerHTML = n ? `<div class="antre">${ic('cloud_upload_outlined')}<span>${n} laporan tersimpan offline • otomatis terkirim saat sinyal kembali</span></div>` : '';
   },
   async status() {
-    const uid = currentUser.id, mulai = awalHari().toISOString();
-    const ambil = (tabel, kolom, waktuKolom) => sb.from(tabel).select(kolom).eq('employee_id', uid).gte(waktuKolom, mulai).order(waktuKolom, { ascending: false }).limit(1);
-    const [a, f, p] = await Promise.all([ambil('attendance_events', 'kind, event_type, created_at', 'created_at'), ambil('ftw_submissions', '*', 'submitted_at'), ambil('p2h_reports', 'id, created_at', 'created_at')]);
-    if (!a.error) this.st.absen = a.data.length ? (arahAbsen(a.data[0]) === 'out' ? 'Pulang' : 'Masuk') : 'Belum';
+    const uid = currentUser.id;
+    const ambil = (tabel, kolom, waktuKolom, jamnya, n = 1) => sb.from(tabel).select(kolom).eq('employee_id', uid).gte(waktuKolom, jamLalu(jamnya)).order(waktuKolom, { ascending: false }).limit(n);
+    const [a, f, p] = await Promise.all([ambil('attendance_events', 'kind, event_type, client_time, created_at, status', 'created_at', 36, 20), ambil('ftw_submissions', '*', 'submitted_at', BERLAKU), ambil('p2h_reports', 'id, created_at', 'created_at', BERLAKU)]);
+    if (!a.error) { const t = statusShift(dariServer(a.data)); this.st.absen = t.out ? 'Pulang' : t.in ? 'Masuk' : 'Belum'; }
     if (!f.error) this.st.ftw = f.data.length ? ({ 'Kerja Normal': 'FIT', 'Di Bawah Pengawasan Khusus': 'PANTAU' }[fatigue(f.data[0]).status] || 'TIDAK FIT') : 'Belum';
     if (!p.error) this.st.p2h = p.data.length ? 'Sudah' : 'Belum';
     this.gambar();
   },
-  async muatUlang() { await Promise.all([loadProfile(), kirimAntrean()]); await this.status(); showToast('Data diperbarui.'); }
+  async muatUlang() { await Promise.all([loadProfile(), kirimAntrean()]); await Promise.all([this.status(), this.info()]); showToast('Data diperbarui.'); },
+  // Pengingat masa berlaku (SIMPER, MCU, lisensi) dan peringatan untuk pengawas.
+  async info() {
+    const [r, p] = await Promise.all([sb.rpc('pengingat_saya'), pengawas ? sb.from('myrep_alerts').select('id, tingkat').neq('status', 'SELESAI') : { data: [] }]);
+    const box = this.el.querySelector('[data-info]'), n = p.data?.length || 0;
+    if (r.error && p.error) return;
+    box.innerHTML = (n ? `<div class="card">${lt({ ikon: 'notifications_active_outlined', warna: '#D92626', kls: 'tebal', judul: `${n} peringatan perlu ditindaklanjuti`, sub: `${p.data.filter(x => x.tingkat === 'TINGGI').length} berisiko tinggi`, ekor: PANAH, attr: 'data-p' })}</div>` : '')
+      + (r.data?.length ? `<div class="card"><div style="padding:12px 14px 0;font-weight:700">Masa Berlaku Anda</div>${r.data.map(x => {
+        const habis = x.sisa != null && x.sisa < 0, tgl = x.tanggal && x.tanggal.split('-').reverse().join('/');
+        return lt({ ikon: 'warning_amber_rounded', warna: habis || x.sisa == null ? '#D92626' : '#EF6C00', judul: esc(x.jenis), sub: !tgl ? 'Belum tercatat tahun ini. Hubungi Admin/SHE.' : habis ? `Sudah habis ${tgl}. Segera perpanjang.` : `Habis ${tgl} (${x.sisa} hari lagi)` });
+      }).join('')}</div>` : '');
+    on(box, '[data-p]', 'click', () => push('peringatan'));
+  }
 };
 // Web-HP versi lama menulis kind='presence' dan arahnya di event_type.
 const arahAbsen = r => { const t = `${r.kind} ${r.event_type}`.toLowerCase(); return /out/.test(t) ? 'out' : /\bin\b|clock_in/.test(t) ? 'in' : ''; };
+const dariServer = rows => (rows || []).filter(r => r.status !== 'rejected').map(r => ({ arah: arahAbsen(r), t: r.client_time || r.created_at }));
 
 // ==================== TAB: INFO ====================
 TAB.info = {
@@ -798,6 +822,10 @@ TAB.info = {
 };
 
 // ==================== ATR PRIBADI (tab dan halaman) ====================
+const pilTinjau = h => {
+  const st = [h.in, h.out].map(r => r?.review_status), p = st.includes('DITOLAK') ? ['Ditolak pengawas', '#FEE2E2', '#991B1B'] : st.includes('PERLU') ? ['Menunggu persetujuan', '#FEF3C7', '#92400E'] : null;
+  return p ? ` <span class="pil" style="background:${p[1]};color:${p[2]};font-size:10px">${p[0]}</span>` : '';
+};
 function buatAtr(kembali) {
   return {
     buka(el, s) {
@@ -811,17 +839,21 @@ function buatAtr(kembali) {
     async muat(el, st) {
       const hal = el.querySelector('.page'), thn = st.bln.getFullYear();
       const [att, area] = await Promise.all([
-        sb.from('attendance_events').select('kind, event_type, client_time, created_at, status, is_mocked, area_id').eq('employee_id', currentUser.id).gte('created_at', new Date(thn, 0, 1).toISOString()).order('created_at', { ascending: false }).limit(800),
+        sb.from('attendance_events').select('kind, event_type, client_time, created_at, status, is_mocked, area_id, review_status').eq('employee_id', currentUser.id).gte('created_at', new Date(thn, 0, 1).toISOString()).order('created_at', { ascending: false }).limit(800),
         sb.from('work_areas').select('id, name')]);
       const namaArea = Object.fromEntries((area.data || []).map(a => [a.id, a.name])), hari = {};
-      for (const r of att.data || []) {
-        const d = new Date(r.client_time || r.created_at), k = tglISO(d), arah = arahAbsen(r);
-        hari[k] ??= { d };
-        if (arah) hari[k][arah] ??= r;
+      // Absen pulang ikut hari masuknya, walaupun sudah lewat tengah malam.
+      let masuk = null;
+      for (const { r, t } of (att.data || []).map(r => ({ r, t: +new Date(r.client_time || r.created_at) })).sort((a, b) => a.t - b.t)) {
+        const arah = arahAbsen(r);
+        if (!arah) continue;
+        const lanjutan = arah === 'out' && masuk && t - masuk.t < 18 * JAM, k = lanjutan ? masuk.k : hariKerja(t);
+        hari[k] ??= { d: new Date(k + 'T12:00') };
+        if (arah === 'in') { hari[k].in ??= r; masuk = { k, t }; } else hari[k].out = r;
       }
       const semua = Object.values(hari).filter(h => h.d.getFullYear() === thn), now = new Date();
       const bulanIni = semua.filter(h => h.d.getMonth() === st.bln.getMonth()).sort((a, b) => b.d - a.d);
-      const hadir = a => a.filter(h => h.in).length, palsu = h => h.in?.is_mocked || h.out?.is_mocked;
+      const hadir = a => a.filter(h => h.in && h.in.review_status !== 'DITOLAK').length, fake = r => r?.is_mocked && r.review_status !== 'DISETUJUI', palsu = h => fake(h.in) || fake(h.out);
       const nBulan = thn === now.getFullYear() && st.bln.getMonth() === now.getMonth() ? now.getDate() : new Date(thn, st.bln.getMonth() + 1, 0).getDate();
       const akhir = thn === now.getFullYear() ? now : new Date(thn, 11, 31), nYtd = Math.round((Date.UTC(thn, akhir.getMonth(), akhir.getDate()) - Date.UTC(thn, 0, 1)) / 864e5) + 1;
       const kpi = (t, h, n, w) => `<div style="padding:14px;border-radius:14px;color:${gelap() ? 'var(--text)' : w};background:${rgba(w, gelap() ? 0.35 : 0.08)};border:1px solid ${rgba(w, 0.25)}"><div style="font-size:12px;font-weight:600">${t}</div><div style="font-size:22px;font-weight:800;margin:3px 0">${Math.min(100, h / n * 100).toFixed(1)}%</div><div style="font-size:11.5px;color:var(--muted)">${h} dari ${n} hari</div></div>`;
@@ -834,7 +866,7 @@ function buatAtr(kembali) {
         ${bulanIni.map(h => {
           const f = palsu(h), id = h.in?.area_id || h.out?.area_id, w = f ? '#DC2626' : 'var(--tint)';
           return `<div class="card pad baris"><span style="width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:${f ? '#FEE2E2' : rgba(tema().primary, gelap() ? 0.5 : 0.1)}">${ic(f ? 'warning_amber_rounded' : 'event_available', w)}</span>
-            <div style="flex:1;min-width:0"><b style="font-size:13.5px">${p2(h.d.getDate())} ${BULAN[h.d.getMonth()]} ${thn}</b>${f ? ' <span class="pil" style="background:#FEE2E2;color:#991B1B;font-size:10px">Fake GPS</span>' : ''}<div style="font-size:12px;color:var(--muted)">Lokasi: ${id ? esc(namaArea[id] || 'Area Kerja') : '-'}</div></div>
+            <div style="flex:1;min-width:0"><b style="font-size:13.5px">${p2(h.d.getDate())} ${BULAN[h.d.getMonth()]} ${thn}</b>${f ? ' <span class="pil" style="background:#FEE2E2;color:#991B1B;font-size:10px">Fake GPS</span>' : ''}${pilTinjau(h)}<div style="font-size:12px;color:var(--muted)">Lokasi: ${id ? esc(namaArea[id] || 'Area Kerja') : '-'}</div></div>
             <div style="text-align:right;font-size:12px;font-weight:700"><div style="color:${h.in ? '#2E9E44' : '#9E9E9E'}">IN&nbsp; ${jamEv(h.in)}</div><div style="color:${h.out ? 'var(--tint)' : '#9E9E9E'}">OUT ${jamEv(h.out)}</div></div></div>`;
         }).join('') || '<div class="card">' + tengah('Belum ada catatan absensi pada bulan ini.') + '</div>'}`;
       on(hal, '[data-geser]', 'click', b => { st.bln = new Date(thn, st.bln.getMonth() + +b.dataset.geser, 1); this.muat(el, st); });
@@ -926,10 +958,9 @@ HAL.absensi = {
     });
   },
   async cekHariIni(s) {
-    const ada = [...riwayatAbsen().filter(r => r.status !== 'rejected'), ...antreAbsen().filter(punyaSaya)].filter(r => hariIni(r.client_time)).map(r => r.kind);
-    const { data } = await sb.from('attendance_events').select('kind, event_type, status, client_time, created_at').eq('employee_id', currentUser.id).gte('created_at', awalHari().toISOString()).neq('status', 'rejected');
-    for (const r of data || []) if (hariIni(r.client_time || r.created_at)) ada.push(arahAbsen(r));
-    s.sudah = { in: ada.includes('in'), out: ada.includes('out') };
+    const lokal = [...riwayatAbsen().filter(r => r.status !== 'rejected'), ...antreAbsen().filter(punyaSaya)].map(r => ({ arah: r.kind, t: r.client_time }));
+    const { data } = await sb.from('attendance_events').select('kind, event_type, status, client_time, created_at').eq('employee_id', currentUser.id).gte('created_at', jamLalu(36));
+    s.sudah = statusShift([...lokal, ...dariServer(data)]);
     this.gambar(s);
   },
   async kirim(s) {
@@ -962,6 +993,10 @@ HAL.absensi = {
     s.banner = st === 'rejected' ? ['HP ini belum disetujui Admin. Absen tidak tercatat.', false]
       : st ? [masuk ? 'Presence In & FTW berhasil dicatat.' : 'Absen berhasil dicatat.', true]
         : [masuk ? 'Presence In & FTW tersimpan di HP, otomatis terkirim saat ada sinyal.' : 'Absen tersimpan di HP dan akan dikirim saat ada sinyal.', true];
+    if (st && st !== 'rejected') {
+      const { data } = await sb.from('attendance_events').select('review_status, review_reason').eq('client_ref', absen.client_ref).maybeSingle();
+      if (data?.review_status === 'PERLU') s.banner = [`Absen tercatat, tetapi menunggu persetujuan pengawas: ${data.review_reason || '-'}. Temui pengawas Anda sebelum bekerja.`, false];
+    }
     s.sibuk = false;
     this.gambar(s);
     await this.cekHariIni(s);
@@ -970,9 +1005,9 @@ HAL.absensi = {
 
 // ==================== FIT TO WORK ====================
 async function sudahFtwHariIni() {
-  if (localStorage.getItem('myrep_ftw_' + currentUser.id) === tglISO(new Date())) return true;
-  if (antre().some(i => i.tabel === 'ftw_submissions' && punyaSaya(i.data) && hariIni(i.data.submitted_at))) return true;
-  const { data } = await sb.from('ftw_submissions').select('id').eq('employee_id', currentUser.id).gte('submitted_at', awalHari().toISOString()).limit(1);
+  if (masihBerlaku(localStorage.getItem('myrep_ftw_' + currentUser.id))) return true;
+  if (antre().some(i => i.tabel === 'ftw_submissions' && punyaSaya(i.data) && masihBerlaku(i.data.submitted_at))) return true;
+  const { data } = await sb.from('ftw_submissions').select('id').eq('employee_id', currentUser.id).gte('submitted_at', jamLalu(BERLAKU)).limit(1);
   return !!data?.length;
 }
 const barisBiru = (a, b) => `<div class="biru sr kecil"><span>${a}</span><b>${b}</b></div>`;
@@ -989,7 +1024,7 @@ HAL.ftw = {
     this.gambar(s);
   },
   gambar(s) {
-    const f = s.f, kini = f && hariIni(f.submitted_at) ? fatigue(f) : null, foto = currentEmp?.photo_url;
+    const f = s.f, kini = f && masihBerlaku(f.submitted_at) ? fatigue(f) : null, foto = currentEmp?.photo_url;
     const mini = (a, b) => `<div class="biru mini"><small>${a}</small><b>${esc(b || '-')}</b></div>`;
     const ubin = [['FTW Input', 'assignment_turned_in_outlined', 'ftwInput'], ['PrintOut', 'print_outlined', 'ftwCetak'], ['Perusahaan', 'business_outlined', 'ftwPerusahaan'], ['Status FTW', 'assignment_outlined', 'ftwStatus'], ['Achievement FTW', 'emoji_events_outlined', 'ftwCapaian'], ['Fatigue Check', 'bedtime_outlined', 'ftwCek'], ['Absen Online', 'location_on_outlined', 'absensi'], ['Dashboard Follow Up Fatigue', 'medical_services_outlined', 'ftwFollow'], ['Review Absensi Geofence', 'fact_check_outlined', 'atr']];
     const hal = s.el.querySelector('.page');
@@ -1035,12 +1070,12 @@ HAL.ftwInput = {
     this.gambar(s);
     if (await sudahFtwHariIni()) {
       s.sudah = true;
-      await dialog({ kunci: true, isi: `<div style="text-align:center">${ic('sentiment_dissatisfied', '#FF5252', 44)}</div><b style="font-size:16px;display:block;margin:10px 0 6px">Info</b>Anda sudah menginput FTW Hari ini`, aksi: [{ t: 'OK' }] });
+      await dialog({ kunci: true, isi: `<div style="text-align:center">${ic('sentiment_dissatisfied', '#FF5252', 44)}</div><b style="font-size:16px;display:block;margin:10px 0 6px">Info</b>Anda sudah menginput FTW untuk shift ini`, aksi: [{ t: 'OK' }] });
       if (atasTumpuk() === s) back();
       return;
     }
     // Tidur "kemarin" diambil dari isian FTW sebelumnya.
-    const { data } = await sb.from('ftw_submissions').select('sleep_12h').eq('employee_id', currentUser.id).lt('submitted_at', awalHari().toISOString()).order('submitted_at', { ascending: false }).limit(1).maybeSingle();
+    const { data } = await sb.from('ftw_submissions').select('sleep_12h').eq('employee_id', currentUser.id).lt('submitted_at', jamLalu(BERLAKU)).order('submitted_at', { ascending: false }).limit(1).maybeSingle();
     const lalu = OPSI_TIDUR.includes(data?.sleep_12h) ? data.sleep_12h : localStorage.getItem('myrep_tidur_' + currentUser.id);
     if (OPSI_TIDUR.includes(lalu) && !s.v.t36) { s.v.t36 = lalu; s.kunci.t36 = s.otomatis = true; this.gambar(s); }
   },
@@ -1077,7 +1112,8 @@ HAL.ftwInput = {
     try {
       const terkirim = await kirimAtauAntre('ftw_submissions', isi);
       localStorage.setItem('myrep_tidur_' + currentUser.id, v.t12);
-      localStorage.setItem('myrep_ftw_' + currentUser.id, tglISO(new Date())); // supaya tidak diminta lagi saat tanpa sinyal
+      localStorage.setItem('myrep_ftw_' + currentUser.id, isi.submitted_at); // supaya tidak diminta lagi saat tanpa sinyal
+      if (fatigue(isi).status === 'Tidak Boleh Bekerja') await dialog({ kunci: true, judul: 'Hasil FTW: TIDAK FIT', isi: 'Jangan mengoperasikan unit atau bekerja dulu. Temui pengawas Anda. Absen masuk tetap dicatat, tetapi perlu persetujuan pengawas.', aksi: [{ t: 'SAYA MENGERTI' }] });
       if (!terkirim) showToast('Tidak ada sinyal. FTW disimpan offline & otomatis terkirim saat online.');
       back(1, true);
     } catch (e) { salah('Gagal mengirim FTW: ' + e.message); tbl.disabled = false; tbl.textContent = 'SUBMIT'; }
@@ -1132,7 +1168,7 @@ HAL.ftwCapaian = {
 };
 HAL.ftwCek = {
   buka(el, { params: { f } }) {
-    const ada = f && hariIni(f.submitted_at), t = ada && fatigue(f), ekor = v => `<b style="flex-shrink:0;font-weight:700">${esc(v || '-')}</b>`;
+    const ada = f && masihBerlaku(f.submitted_at), t = ada && fatigue(f), ekor = v => `<b style="flex-shrink:0;font-weight:700">${esc(v || '-')}</b>`;
     el.innerHTML = bilah({ judul: 'Fatigue Check', warna: 'b2' }) + `<div class="page">${!ada ? tengah('Belum ada data FTW hari ini untuk dianalisis.')
       : `<div class="card" style="text-align:center;color:#1B1C1F;background:${t.normal ? '#E8F5E9' : '#FFF3E0'};padding:16px">${ic(t.normal ? 'verified' : 'warning_amber_rounded', t.normal ? '#4CAF50' : '#EF6C00', 48)}<div style="font-weight:700;font-size:16px;margin:8px 0 4px">${t.status.toUpperCase()}</div>Total Score: ${t.skor}</div>
         <div class="card">${[['Jam Fatigue', t.jam], ['Tidur 12 Jam Terakhir', f.sleep_12h], ['Tidur Kemarin', f.sleep_36h], ['Jam Bangun', f.wake_time]].map(([judul, v]) => lt({ judul, ekor: ekor(v) })).join('')}</div>`}</div>`;
@@ -1284,7 +1320,7 @@ HAL.sap = {
 HAL.meeting = {
   buka(el, s) {
     Object.assign(s, { site: 'INDO', rows: null });
-    el.innerHTML = bilah({ judul: 'Presensi Meeting', warna: 'b2', aksi: tombolBar('add', 'Buat meeting', 'data-baru') }) + `<div class="page"><div class="baris" style="gap:8px;margin-bottom:12px"><button type="button" class="chip" data-site="INDO">INDO</button><button type="button" class="chip" data-site="Site Lain">Site Lain</button><div style="flex:1;min-width:0">${fld('', `${ic('search')}<input type="search" aria-label="Cari meeting" placeholder="Search..." />`, 'ikon').replace('class="fld', 'style="margin:0" class="fld')}</div></div><div data-l>${PUTAR}</div></div>`;
+    el.innerHTML = bilah({ judul: 'Presensi Meeting', warna: 'b2', aksi: pengawas ? tombolBar('add', 'Buat meeting', 'data-baru') : '' }) + `<div class="page"><div class="baris" style="gap:8px;margin-bottom:12px"><button type="button" class="chip" data-site="INDO">INDO</button><button type="button" class="chip" data-site="Site Lain">Site Lain</button><div style="flex:1;min-width:0">${fld('', `${ic('search')}<input type="search" aria-label="Cari meeting" placeholder="Search..." />`, 'ikon').replace('class="fld', 'style="margin:0" class="fld')}</div></div><div data-l>${PUTAR}</div></div>`;
     on(el, '[data-site]', 'click', b => { s.site = b.dataset.site; this.gambar(s); });
     on(el, 'input', 'input', () => this.gambar(s));
     on(el, '[data-baru]', 'click', () => this.baru(s));
@@ -1295,17 +1331,17 @@ HAL.meeting = {
     s.el.querySelectorAll('[data-site]').forEach(b => b.classList.toggle('on', b.dataset.site === s.site));
     if (!s.rows) return;
     const q = s.el.querySelector('input').value.toLowerCase(), l = s.el.querySelector('[data-l]');
-    l.innerHTML = s.rows.map((m, i) => [m, i]).filter(([m]) => (m.site_name === 'INDO') === (s.site === 'INDO') && m.title.toLowerCase().includes(q)).map(([m, i]) => `<div class="card">${lt({ kls: 'tebal', judul: esc(m.title), sub: `${esc(m.organizer)}\n${waktu(m.start_time)}`, ekor: PANAH, attr: `data-i="${i}"` })}</div>`).join('') || tengah('Belum ada meeting. Tekan + di kanan atas untuk membuat.');
+    l.innerHTML = s.rows.map((m, i) => [m, i]).filter(([m]) => (m.site_name === 'INDO') === (s.site === 'INDO') && m.title.toLowerCase().includes(q)).map(([m, i]) => `<div class="card">${lt({ kls: 'tebal', judul: esc(m.title), sub: `${esc(m.organizer)}\n${waktu(m.start_time)}`, ekor: PANAH, attr: `data-i="${i}"` })}</div>`).join('') || tengah(pengawas ? 'Belum ada meeting. Tekan + di kanan atas untuk membuat.' : 'Belum ada meeting.');
     on(l, '[data-i]', 'click', b => push('meetingDetail', { m: s.rows[b.dataset.i] }));
   },
   baru(s) {
     dialog({
-      judul: 'Buat Meeting Baru', isi: '<div style="height:6px"></div>' + fld('Judul Meeting', '<input name="j" />') + fld('Kode Presensi (mis. 1234)', '<input name="k" value="1234" />'),
+      judul: 'Buat Meeting Baru', isi: '<div style="height:6px"></div>' + fld('Judul Meeting', '<input name="j" />') + fld('Kode Presensi (bacakan di ruang meeting)', `<input name="k" maxlength="12" value="${1000 + crypto.getRandomValues(new Uint16Array(1))[0] % 9000}" />`),
       aksi: [{ t: 'Batal' }, {
         t: 'Simpan', kls: 'isi', fn: async t => {
           const j = t.querySelector('[name=j]').value.trim().toUpperCase();
           if (!j) { showToast('Isi judul meeting.'); return false; }
-          const { error } = await sb.from('meetings').insert({ site_name: s.site, title: j, organizer: `${nama().toUpperCase()} (${s.site})`, attendance_code: t.querySelector('[name=k]').value.trim() || '1234', created_by: currentUser.id });
+          const { error } = await sb.from('meetings').insert({ site_name: s.site, title: j, organizer: `${nama().toUpperCase()} (${s.site})`, attendance_code: t.querySelector('[name=k]').value.trim() || null, created_by: currentUser.id });
           if (error) { showToast('Gagal membuat meeting: ' + error.message); return false; }
           this.muat(s);
         }
@@ -1322,27 +1358,30 @@ HAL.meetingDetail = {
   },
   async muat(s) {
     const { data } = await sb.from('meeting_attendances').select('employee_id, attended_at, employees(employee_no, full_name, department)').eq('meeting_id', s.params.m.id).order('attended_at', { ascending: false });
-    s.hadir = data || s.hadir || []; this.gambar(s);
+    s.hadir = data || s.hadir || [];
+    if (pengawas) s.kode = (await sb.from('meeting_codes').select('code').eq('meeting_id', s.params.m.id).maybeSingle()).data?.code;
+    this.gambar(s);
   },
   gambar(s) {
     const { m } = s.params, h = s.hadir || [], saya = h.some(punyaSaya), n = (a, b) => `<div style="text-align:center"><b style="font-size:18px">${a}</b><div style="font-size:12px;opacity:.75">${b}</div></div>`;
-    s.el.querySelector('[data-k]').innerHTML = `<div><b style="font-size:16px">${esc(m.title)}</b><div style="font-size:12px;opacity:.75">Kategori: ${esc(m.category || 'Safety Talk')}</div><div style="display:flex;justify-content:space-around;margin:12px 0">${n(h.length, 'Karyawan')}${n(0, 'Tamu')}${n(h.length, 'Total')}</div>
+    s.el.querySelector('[data-k]').innerHTML = `<div><b style="font-size:16px">${esc(m.title)}</b><div style="font-size:12px;opacity:.75">Kategori: ${esc(m.category || 'Safety Talk')}</div>${s.kode ? `<div style="margin-top:6px">Kode presensi: <b style="font-size:18px;letter-spacing:2px">${esc(s.kode)}</b></div>` : ''}<div style="display:flex;justify-content:space-around;margin:12px 0">${n(h.length, 'Karyawan')}${n(0, 'Tamu')}${n(h.length, 'Total')}</div>
       <div class="card" style="margin:0;padding:12px;color:var(--text)"><div class="baris" style="margin-bottom:10px"><b style="flex:1;font-weight:700">Presensi Meeting</b><span style="font-size:12px;color:${saya ? '#4CAF50' : '#F44336'}">${saya ? 'Sudah' : 'Belum'} Presensi</span></div><button type="button" class="btn b2" ${saya || !s.hadir ? 'disabled' : ''}>${saya ? 'SUDAH HADIR' : 'ABSEN DENGAN KODE'}</button></div></div>`;
     on(s.el, '[data-k] .btn', 'click', () => this.absen(s));
     const q = s.el.querySelector('input').value.toLowerCase();
-    s.el.querySelector('[data-l]').innerHTML = !s.hadir ? PUTAR : !saya ? tengah('Anda belum melakukan presensi.<br />Harap melakukan presensi terlebih dahulu untuk melihat daftar hadir.')
+    s.el.querySelector('[data-l]').innerHTML = !s.hadir ? PUTAR : !saya && !pengawas ? tengah('Anda belum melakukan presensi.<br />Harap melakukan presensi terlebih dahulu untuk melihat daftar hadir.')
       : h.filter(a => (a.employees?.full_name || (punyaSaya(a) ? nama() : '')).toLowerCase().includes(q)).map(a => { const e = a.employees || (punyaSaya(a) ? currentEmp : null); return lt({ ikon: 'person', judul: esc(e?.full_name || 'Karyawan'), sub: `${esc(e?.employee_no || '-')} • ${esc(e?.department || '-')}` }); }).join('');
   },
   async absen(s) {
     const { m } = s.params, kode = await dialog({ judul: '<span style="flex:1;text-align:center">Presensi Meeting</span>', isi: fld('', '<input aria-label="Kode presensi" style="text-align:center" placeholder="Masukan kode presensi disini..." />'), aksi: [{ t: 'SUBMIT', kls: 'penuh', fn: t => t.querySelector('input').value.trim() }] });
     if (kode === undefined) return;
-    if (kode !== String(m.attendance_code ?? '1234')) return showToast('Kode presensi salah!');
+    if (!kode) return showToast('Isi kode presensi.');
     showToast('Memeriksa lokasi...');
-    const { area, galat } = await cekDiAreaKerja();
-    if (galat) return showToast(galat);
-    const { error } = await sb.from('meeting_attendances').insert({ meeting_id: m.id, employee_id: currentUser.id });
-    if (error && error.code !== '23505') return showToast('Gagal: ' + error.message);
-    await this.muat(s); showToast(`Presensi meeting tercatat di ${area.nama}.`);
+    let c;
+    try { c = (await ambilGps()).coords; } catch (e) { return showToast(pesanGps(e)); }
+    const { data, error } = await sb.rpc('hadir_meeting', { p_meeting: m.id, p_kode: kode, p_lat: c.latitude, p_lng: c.longitude });
+    if (error) return showToast('Gagal: ' + error.message);
+    if (data.ok) await this.muat(s);
+    showToast(data.pesan);
   }
 };
 
@@ -1354,6 +1393,15 @@ HAL.transport = {
     on(el, '[data-bus]', 'click', () => dialog({ judul: 'ID Check In Bus', isi: `<div style="text-align:center">${gambarQr(isiQr(), 170)}<b style="display:block;margin-top:8px">${esc(nrp())} - ${esc(nama())}</b><div style="font-size:12px;color:var(--muted)">${esc(dept())}</div></div>`, aksi: [{ t: 'Tutup' }] }));
   }
 };
+const LABEL_LAYANAN = { OPEN: 'Menunggu', REQUESTED: 'Menunggu', PROGRESS: 'Diproses', CLOSED: 'Selesai', APPROVED: 'Disetujui', REJECTED: 'Ditolak', DONE: 'Selesai' };
+/** Riwayat permintaan milik sendiri beserta balasan admin. */
+async function muatRiwayat(el, tabel, judul, sub, kosong) {
+  const { data, error } = await sb.from(tabel).select('*').eq('employee_id', currentUser.id).order('created_at', { ascending: false }).limit(30);
+  el.querySelector('[data-l]').innerHTML = error ? tengah('Gagal memuat riwayat. Cek koneksi internet.') : data.map(r => {
+    const st = String(r.status).toUpperCase(), w = st === 'REJECTED' ? '#D92626' : /^(OPEN|REQUESTED)$/.test(st) ? '#EF6C00' : st === 'PROGRESS' ? '#0A84E3' : '#2E9E44';
+    return `<div class="card">${lt({ judul: esc(judul(r)), sub: `${esc(sub(r))}\n${waktu(r.created_at)}`, ekor: `<b style="width:auto;font-size:13px;font-weight:700;color:${w}">${esc(LABEL_LAYANAN[st] || r.status)}</b>` })}${r.reply ? `<div style="margin:0 14px 12px;padding:10px 12px;border-radius:10px;font-size:13px;white-space:pre-line;background:${rgba('#0A84E3', gelap() ? 0.3 : 0.08)}"><b>Balasan${r.handled_by_name ? ' ' + esc(r.handled_by_name) : ''}:</b> ${esc(r.reply)}</div>` : ''}</div>`;
+  }).join('') || tengah(kosong);
+}
 async function kirimForm(b, tabel, isi, pesan) {
   const teks = b.textContent;
   b.disabled = true; b.textContent = 'MENGIRIM...';
@@ -1366,7 +1414,8 @@ HAL.carpool = {
   buka(el) {
     el.innerHTML = bilah({ judul: 'Car Pooling', warna: 'b2' }) + `<div class="page"><div class="card" style="padding:12px;margin-bottom:20px"><b>User Detail</b><div style="border-top:1px solid var(--line);margin:8px 0"></div><div class="kv"><span>NRP</span><b>${esc(nrp())}</b></div><div class="kv"><span>Nama</span><b>${esc(nama())}</b></div><div class="kv"><span>Departemen</span><b>${esc(dept())}</b></div></div>
       ${fld('Estimasi Selesai (mis. 17:00)', '<input type="time" name="end" />')}${fld('Jumlah Penumpang', '<input name="pax" type="number" inputmode="numeric" min="1" value="1" />')}${fld('Lokasi Jemput*', '<input name="pick" />')}${fld('Tujuan*', '<input name="dest" />')}
-      <b style="font-weight:600">Type Order</b>${['Drop', 'Dedicated', 'Antar Jemput'].map((t, i) => `<label class="radio"><input type="radio" name="tipe" value="${t}" ${i ? '' : 'checked'} />${t}</label>`).join('')}<div style="height:10px"></div>${fld('Kegiatan', '<input name="act" />')}<button type="button" class="btn b2">SUBMIT</button></div>`;
+      <b style="font-weight:600">Type Order</b>${['Drop', 'Dedicated', 'Antar Jemput'].map((t, i) => `<label class="radio"><input type="radio" name="tipe" value="${t}" ${i ? '' : 'checked'} />${t}</label>`).join('')}<div style="height:10px"></div>${fld('Kegiatan', '<input name="act" />')}<button type="button" class="btn b2">SUBMIT</button><div class="h">Order Saya</div><div data-l>${PUTAR}</div></div>`;
+    muatRiwayat(el, 'car_pooling_orders', r => `${r.pickup_location} → ${r.destination}`, r => `${r.order_type} • ${r.passengers} orang`, 'Belum ada order.');
     const v = k => el.querySelector(`[name=${k}]`).value.trim();
     on(el, '.btn', 'click', async b => {
       if (!v('pick') || !v('dest')) return showToast('Isi lokasi jemput dan tujuan.');
@@ -1379,7 +1428,8 @@ HAL.breakdown = {
   buka(el) {
     el.innerHTML = bilah({ judul: 'Breakdown Sarana', warna: 'b2' }) + `<div class="page"><div class="h" style="margin-bottom:16px">A. Unit Detail</div>${fld('No Lambung*', '<input name="hull" autocapitalize="characters" />')}${fld('No Polisi', '<input name="plat" autocapitalize="characters" />')}${fld('Jenis Unit', '<input name="tipe" />')}${fld('Odometer', '<input name="odo" inputmode="numeric" />')}
       <div class="h" style="margin-bottom:16px">B. Breakdown Location</div>${fld('Lokasi Breakdown*', '<input name="lok" />')}<div class="h" style="margin-bottom:16px">C. Breakdown Type</div>${fld('Deskripsi Kerusakan*', '<textarea name="rusak" rows="2"></textarea>')}
-      <div class="dua-kolom" style="margin-top:18px"><button type="button" class="btn merah" onclick="back()">BATAL</button><button type="button" class="btn b2">SIMPAN</button></div></div>`;
+      <div class="dua-kolom" style="margin-top:18px"><button type="button" class="btn merah" onclick="back()">BATAL</button><button type="button" class="btn b2">SIMPAN</button></div><div class="h">Laporan Saya</div><div data-l>${PUTAR}</div></div>`;
+    muatRiwayat(el, 'breakdown_reports', r => `${r.hull_no} • ${r.location}`, r => r.damage_desc, 'Belum ada laporan.');
     const v = k => el.querySelector(`[name=${k}]`).value.trim();
     on(el, '.btn.b2', 'click', async b => {
       if (!v('hull') || !v('lok') || !v('rusak')) return showToast('Isi No Lambung, Lokasi, dan Kerusakan.');
@@ -1477,14 +1527,79 @@ HAL.bantuan = {
     this.muat(s);
   },
   async muat(s) {
-    const { data } = await sb.from('service_desk_tickets').select('*').eq('employee_id', currentUser.id).order('created_at', { ascending: false });
-    s.el.querySelector('[data-l]').innerHTML = (data || []).map(r => `<div class="card">${lt({ judul: `${esc(r.subject)} (${esc(r.category)})`, sub: esc(r.description), ekor: `<b style="width:auto;font-size:13px;font-weight:700">${esc(String(r.status).toUpperCase())}</b>` })}</div>`).join('') || tengah('Belum ada tiket.');
+    await muatRiwayat(s.el, 'service_desk_tickets', r => `${r.subject} (${r.category})`, r => r.description, 'Belum ada tiket.');
   }
 };
 HAL.ipeak = {
-  buka(el) {
-    el.innerHTML = bilah({ judul: 'iPeak Learning', warna: 'ungu' }) + `<div class="page"><div class="card" style="background:#5B67CA;color:#fff;padding:16px;font-size:17px;font-weight:700;margin-bottom:16px">Halo, ${esc(nama())}!<br />Mau belajar apa hari ini?</div>${[['Dasar Keselamatan Pertambangan (K3)', 'Modul Wajib • 15 Menit'], ['Pengoperasian Unit Aman &amp; Defensive Driving', 'Operator &amp; Driver • 20 Menit'], ['Fatigue Management &amp; Pola Tidur Sehat', 'Semua Karyawan • 10 Menit'], ['Penanganan Keadaan Darurat &amp; APAR', 'SHE • 15 Menit']].map(([judul, sub]) => `<div class="card">${lt({ ikon: 'play_lesson', judul, sub, ekor: PANAH, attr: 'data-m' })}</div>`).join('')}</div>`;
-    on(el, '[data-m]', 'click', b => showToast('Membuka materi: ' + b.querySelector('b').textContent));
+  buka(el, s) {
+    el.innerHTML = bilah({ judul: 'iPeak Learning', warna: 'ungu' }) + `<div class="page"><div class="card" style="background:#5B67CA;color:#fff;padding:16px;font-size:17px;font-weight:700;margin-bottom:16px">Halo, ${esc(nama())}!<br />Mau belajar apa hari ini?</div><div data-l>${PUTAR}</div></div>`;
+    this.muat(s);
+  },
+  lanjut(s) { this.muat(s); },
+  async muat(s) {
+    const [m, h] = await Promise.all([sb.from('ipeak_materials').select('*').eq('active', true).order('created_at', { ascending: false }), sb.from('ipeak_results').select('material_id, score, passed').eq('employee_id', currentUser.id)]);
+    const l = s.el.querySelector('[data-l]');
+    if (m.error) { l.innerHTML = tengah('Gagal memuat materi. Cek koneksi internet.'); return; }
+    l.innerHTML = m.data.map((x, i) => {
+      const n = (h.data || []).filter(r => r.material_id === x.id), lulus = n.some(r => r.passed), top = Math.max(...n.map(r => r.score));
+      return `<div class="card">${lt({ ikon: lulus ? 'verified' : 'play_lesson', warna: lulus ? '#2E9E44' : 'var(--tint)', judul: esc(x.title), sub: lulus ? `Lulus • nilai ${top}%` : n.length ? `Belum lulus • nilai tertinggi ${top}%` : 'Belum dikerjakan', ekor: PANAH, attr: `data-i="${i}"` })}</div>`;
+    }).join('') || tengah('Belum ada materi. Materi akan ditambahkan oleh admin.');
+    on(l, '[data-i]', 'click', b => push('ipeakMateri', { m: m.data[b.dataset.i] }));
+  }
+};
+HAL.ipeakMateri = {
+  async buka(el, s) {
+    const { m } = s.params, aman = /^https?:\/\//i.test(m.url || '');
+    s.jawab = {};
+    el.innerHTML = bilah({ judul: 'Materi iPeak', warna: 'ungu' }) + `<div class="page"><div class="card pad"><b style="font-size:17px">${esc(m.title)}</b>${m.description ? `<div style="white-space:pre-line;margin-top:8px;font-size:14px">${esc(m.description)}</div>` : ''}${aman ? `<a class="btn b2" style="margin-top:14px;text-decoration:none" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${ic('link')}Buka Materi</a>` : ''}</div><div data-l>${PUTAR}</div></div>`;
+    const { data, error } = await sb.rpc('ipeak_soal', { p_material: m.id }), l = el.querySelector('[data-l]');
+    if (error) { l.innerHTML = tengah('Gagal memuat soal. Cek koneksi internet.'); return; }
+    l.innerHTML = (data.length ? `<div class="h">Kuis (nilai lulus ${m.pass_score}%)</div>` : '') + data.map((q, i) => `<div class="card pad"><b style="font-size:14px">${i + 1}. ${esc(q.question)}</b>${q.options.map((o, n) => `<label class="radio"><input type="radio" name="q${i}" data-q="${esc(q.id)}" value="${n}" />${esc(o)}</label>`).join('')}</div>`).join('') + `<button type="button" class="btn" data-kirim>${data.length ? 'KIRIM JAWABAN' : 'TANDAI SELESAI'}</button>`;
+    on(l, '[data-q]', 'change', x => { s.jawab[x.dataset.q] = +x.value; });
+    on(l, '[data-kirim]', 'click', async b => {
+      if (Object.keys(s.jawab).length < data.length) return showToast('Jawab semua soal dulu.');
+      b.disabled = true;
+      const r = await sb.rpc('ipeak_kirim', { p_material: m.id, p_jawaban: s.jawab });
+      b.disabled = false;
+      if (r.error) return showToast('Gagal: ' + r.error.message);
+      const d = r.data;
+      await dialog({ kunci: true, judul: d.lulus ? 'Selamat, Anda lulus!' : 'Belum lulus', isi: d.jumlah ? `Nilai Anda ${d.skor}% (${d.benar} dari ${d.jumlah} benar).${d.lulus ? '' : ` Nilai lulus ${d.batas}%. Pelajari lagi materinya, lalu coba ulang.`}` : 'Materi ditandai selesai.', aksi: [{ t: 'OK' }] });
+      if (d.lulus && atasTumpuk() === s) back();
+    });
+  }
+};
+
+// ==================== PERINGATAN (khusus pengawas) ====================
+HAL.peringatan = {
+  buka(el, s) {
+    el.innerHTML = bilah({ judul: 'Peringatan', warna: 'b3', aksi: tombolBar('refresh', 'Muat ulang', 'data-segar') }) + `<div class="page">${PUTAR}</div>`;
+    on(el, '[data-segar]', 'click', () => this.muat(s));
+    this.muat(s);
+  },
+  async muat(s) {
+    const { data, error } = await sb.from('myrep_alerts').select('*, employees(employee_no, full_name, department)').neq('status', 'SELESAI').order('created_at', { ascending: false }).limit(200);
+    const hal = s.el.querySelector('.page');
+    if (error) { hal.innerHTML = tengah('Gagal memuat peringatan. Cek koneksi internet.'); return; }
+    const rows = data.sort((a, b) => (a.tingkat !== 'TINGGI') - (b.tingkat !== 'TINGGI'));
+    hal.innerHTML = rows.map((r, i) => `<div class="card">${lt({ ikon: 'warning_amber_rounded', warna: r.tingkat === 'TINGGI' ? '#D92626' : '#EF6C00', kls: 'tebal', judul: esc(r.judul), sub: `${esc(r.employees?.full_name || '-')} • ${esc(r.employees?.department || '-')}\n${waktu(r.created_at)}${r.status === 'DIPROSES' ? ' • Diproses' : ''}`, ekor: PANAH, attr: `data-i="${i}"` })}</div>`).join('') || tengah('Tidak ada peringatan yang perlu ditindaklanjuti.');
+    on(hal, '[data-i]', 'click', b => this.tindak(s, rows[b.dataset.i]));
+  },
+  async tindak(s, r) {
+    const absen = r.jenis === 'ABSEN';
+    const simpanan = async (t, jalan) => {
+      const catatan = t.querySelector('textarea').value.trim();
+      const { data, error } = await jalan(catatan);
+      if (error || (!absen && !data?.length)) { showToast('Gagal: ' + (error?.message || 'akun ini tidak punya akses.')); return false; }
+      return 'ok';
+    };
+    const putus = setuju => t => simpanan(t, c => sb.rpc('tinjau_absen', { p_id: r.source_id, p_setuju: setuju, p_catatan: c }));
+    const ubah = status => t => status === 'SELESAI' && !t.querySelector('textarea').value.trim() ? (showToast('Isi tindak lanjutnya dulu.'), false)
+      : simpanan(t, c => sb.from('myrep_alerts').update({ status, tindak_lanjut: c || null }).eq('id', r.id).select('id'));
+    const hasil = await dialog({
+      judul: esc(r.judul), isi: `<b>${esc(r.employees?.full_name || '-')}</b> (${esc(r.employees?.employee_no || '-')})<div style="white-space:pre-line;margin:6px 0 12px">${esc(r.rincian || '')}</div>${fld(absen ? 'Catatan keputusan' : 'Tindak lanjut', `<textarea rows="3" maxlength="600">${esc(r.tindak_lanjut || '')}</textarea>`)}`,
+      aksi: absen ? [{ t: 'Tutup' }, { t: 'TOLAK', fn: putus(false) }, { t: 'SETUJUI', kls: 'isi', fn: putus(true) }] : [{ t: 'Tutup' }, { t: 'PROSES', fn: ubah('DIPROSES') }, { t: 'SELESAI', kls: 'isi', fn: ubah('SELESAI') }]
+    });
+    if (hasil === 'ok') { showToast('Tindak lanjut tersimpan.'); this.muat(s); }
   }
 };
 
@@ -1701,6 +1816,9 @@ async function loadProfile() {
   const { data } = await sb.from('employees').select('*').eq('id', currentUser.id).maybeSingle();
   if (data) { currentEmp = data; simpan('myrep_profil_' + currentUser.id, data); }
   else currentEmp ??= baca('myrep_profil_' + currentUser.id, null); // tanpa sinyal: pakai profil terakhir
+  const p = await sb.rpc('is_myrep_admin'); // hanya untuk menampilkan menu; hak sebenarnya dijaga server
+  if (!p.error) simpan('myrep_pengawas_' + currentUser.id, p.data === true);
+  pengawas = baca('myrep_pengawas_' + currentUser.id, false);
 }
 async function masuk(user) { currentUser = user; await loadProfile(); await checkDeviceGate(); }
 async function logout() { await sb.auth.signOut(); location.reload(); }
