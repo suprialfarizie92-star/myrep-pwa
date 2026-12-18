@@ -821,14 +821,9 @@
     <!-- ===== PAGE: TANDA TANGAN ===== -->
     <div id="pageTtd" class="page-body hidden">
       <div class="section-title" style="margin-top:0;">Dokumen &amp; Materi Wajib</div>
-      <div class="card">
-        <div style="font-size:15px;font-weight:800;">Golden Rule PT. REP 2026</div>
-        <div style="font-size:11.5px;color:var(--muted);margin:3px 0 8px;">Kode: GOLDEN_RULE_2026</div>
-        <div style="font-size:13px;margin-bottom:12px;">Pernyataan komitmen mematuhi Golden Rules K3LH PT. Ryan Eka Pratama Site PAMA - IMM.</div>
-        <button class="btn-navy" onclick="signPolicy('GOLDEN_RULE_2026', 'Golden Rule PT. REP 2026')">Baca &amp; Tandatangani</button>
-      </div>
+      <div id="ttdDocsList" class="card" style="text-align:center;color:var(--muted);font-size:13px;">Memuat dokumen...</div>
       <div class="section-title">Riwayat Tanda Tangan Digital</div>
-      <div class="card" style="text-align:center;color:var(--muted);font-size:13px;">Belum ada dokumen yang ditandatangani.</div>
+      <div id="ttdSignedList" class="card" style="text-align:center;color:var(--muted);font-size:13px;">Memuat riwayat...</div>
     </div>
 
     <!-- ===== PAGE: INDUKSI ===== -->
@@ -1136,7 +1131,7 @@
       acts.innerHTML = `<button class="hdr-btn" onclick="refreshAll()">↻</button><button class="hdr-btn" onclick="logout()">↪</button>`;
     } else if (page === 'absensi') {
       title.textContent = 'Absensi Geofence'; sub.textContent = ''; hdr.classList.add('blue');
-      setTimeout(initMap, 120);
+      syncWorkAreas().then(() => setTimeout(initMap, 120));
     } else if (page === 'ftw') {
       title.textContent = 'Fit To Work (FTW)'; sub.textContent = ''; hdr.classList.add('blue');
       loadFtwToday();
@@ -1162,6 +1157,9 @@
     } else if (page === 'kesehatan') {
       title.textContent = 'Monitoring Kesehatan Harian'; sub.textContent = ''; hdr.classList.add('blue');
       renderKesehatan(); loadKesHistory();
+    } else if (page === 'ttd') {
+      title.textContent = 'Tanda Tangan Digital'; sub.textContent = '';
+      loadTtdDocuments();
     } else if (page === 'profil') {
       title.textContent = 'Profil'; sub.textContent = '';
     } else {
@@ -1627,7 +1625,7 @@
       document.getElementById('profPhoto').src = data.photo_url;
       document.getElementById('ftwPhoto').src = data.photo_url;
     }
-    await loadFtwToday();
+    await Promise.allSettled([loadFtwToday(), syncWorkAreas()]);
   }
 
   function showApp() {
@@ -1837,15 +1835,109 @@
     box.innerHTML = data.map(r => `<div style="text-align:left;padding:10px 0;border-bottom:1px solid var(--border);font-size:12.5px;"><strong>${r.subject}</strong><div style="color:var(--muted);font-size:11px;">${r.category} • ${r.status || 'Open'}</div></div>`).join('');
   }
 
-  // 5. POLICY ACKNOWLEDGEMENTS (K3LH, Golden Rule, Pakta)
+  // 5. POLICY ACKNOWLEDGEMENTS & DIGITAL SIGNING (signing_documents + policy_acknowledgements)
+  async function loadTtdDocuments() {
+    const docsBox = document.getElementById('ttdDocsList');
+    const signedBox = document.getElementById('ttdSignedList');
+    if (!docsBox || !signedBox || !currentUser) return;
+    docsBox.innerHTML = 'Memuat dokumen...';
+    signedBox.innerHTML = 'Memuat riwayat...';
+    try {
+      const [docsRes, signedRes] = await Promise.all([
+        sb.from('signing_documents')
+          .select('id, code, title, description, doc_url, active, created_at')
+          .eq('active', true)
+          .order('created_at', { ascending: false }),
+        sb.from('policy_acknowledgements')
+          .select('policy_code, signed_at')
+          .eq('employee_id', currentUser.id)
+          .order('signed_at', { ascending: false })
+      ]);
+
+      const docs = docsRes.data || [];
+      const signed = signedRes.data || [];
+      const signedMap = {};
+      signed.forEach(s => { signedMap[s.policy_code] = s.signed_at; });
+
+      if (docs.length === 0) {
+        docsBox.innerHTML = `
+          <div style="text-align:left;">
+            <div style="font-size:15px;font-weight:800;">Golden Rule PT. REP 2026</div>
+            <div style="font-size:11.5px;color:var(--muted);margin:3px 0 8px;">Kode: GOLDEN_RULE_2026</div>
+            <div style="font-size:13px;margin-bottom:12px;">Pernyataan komitmen mematuhi Golden Rules K3LH PT. Ryan Eka Pratama Site PAMA - IMM.</div>
+            <button class="btn-navy" onclick="signPolicy('GOLDEN_RULE_2026', 'Golden Rule PT. REP 2026')">Baca &amp; Tandatangani</button>
+          </div>`;
+      } else {
+        docsBox.innerHTML = docs.map(d => {
+          const isSigned = !!signedMap[d.code];
+          const safeTitle = (d.title || d.code).replace(/'/g, "\\'");
+          return `
+            <div style="text-align:left;padding:12px 0;border-bottom:1px solid var(--border);">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <div style="font-size:14.5px;font-weight:800;">${d.title || '-'}</div>
+                ${isSigned ? '<span class="badge" style="background:var(--success);">SUDAH TTD</span>' : ''}
+              </div>
+              <div style="font-size:11.5px;color:var(--muted);margin:3px 0 6px;">Kode: ${d.code}</div>
+              <div style="font-size:13px;margin-bottom:10px;">${d.description || ''}</div>
+              ${d.doc_url ? `<a href="${d.doc_url}" target="_blank" style="display:inline-block;margin-bottom:10px;color:var(--blue);font-size:12.5px;font-weight:700;">📄 Buka Dokumen</a><br/>` : ''}
+              ${isSigned
+                ? `<div style="font-size:12px;color:var(--success);font-weight:700;">✔ Ditandatangani pada ${new Date(signedMap[d.code]).toLocaleString('id-ID')}</div>`
+                : `<button class="btn-navy" onclick="signPolicy('${d.code}', '${safeTitle}')">Baca &amp; Tandatangani</button>`}
+            </div>`;
+        }).join('');
+      }
+
+      if (signed.length === 0) {
+        signedBox.innerHTML = 'Belum ada dokumen yang ditandatangani.';
+      } else {
+        signedBox.innerHTML = signed.map(s => `
+          <div style="display:flex;justify-content:space-between;align-items:center;text-align:left;padding:10px 0;border-bottom:1px solid var(--border);font-size:12.5px;">
+            <strong>${s.policy_code}</strong>
+            <span style="color:var(--muted);">${s.signed_at ? new Date(s.signed_at).toLocaleString('id-ID') : '-'}</span>
+          </div>`).join('');
+      }
+    } catch (e) {
+      docsBox.textContent = 'Gagal memuat dokumen: ' + (e.message || e);
+      signedBox.textContent = '-';
+    }
+  }
+
   async function signPolicy(code, label) {
-    const { error } = await sb.from('policy_acknowledgements').insert({
+    const nrp = currentEmp?.employee_no || '-';
+    const nama = currentEmp?.full_name || '-';
+    if (!confirm(`Saya (${nrp} - ${nama}) menyatakan telah membaca dan menyetujui dokumen:\n\n"${label}"`)) return;
+    const { error } = await sb.from('policy_acknowledgements').upsert({
       employee_id: currentUser.id,
       policy_code: code,
       signed_at: new Date().toISOString()
-    });
+    }, { onConflict: 'employee_id,policy_code' });
     if (error) { showToast('Gagal menyimpan tanda tangan: ' + error.message); return; }
-    showToast(`${label} berhasil ditandatangani!`);
+    showToast(`${label} berhasil ditandatangani digital!`);
+    if (currentPage === 'ttd') loadTtdDocuments();
+  }
+
+  // GEOFENCE DINAMIS VIA RPC my_work_areas (sama dengan geofence_check.dart)
+  async function syncWorkAreas() {
+    try {
+      const { data: rows, error } = await sb.rpc('my_work_areas');
+      if (error || !Array.isArray(rows) || rows.length === 0) return;
+      const mapped = rows.map(a => ({
+        name: a.name || 'AREA KERJA',
+        lat: Number(a.lat ?? a.latitude ?? 0),
+        lng: Number(a.lng ?? a.longitude ?? 0),
+        r: Number(a.radius_m ?? a.radius ?? 200),
+        path: Array.isArray(a.path) ? a.path : undefined
+      })).filter(a => (a.lat !== 0 && a.lng !== 0) || (a.path && a.path.length > 1));
+      if (mapped.length > 0) {
+        LOCATIONS.length = 0;
+        mapped.forEach(m => LOCATIONS.push(m));
+        selectedLoc = LOCATIONS[0];
+        const lbl = document.getElementById('selectedLocName');
+        if (lbl) lbl.textContent = selectedLoc.name;
+      }
+    } catch (_) {
+      // Tetap gunakan daftar lokasi lokal (fallback) jika offline / RPC gagal
+    }
   }
 
   // 6. MEETINGS
