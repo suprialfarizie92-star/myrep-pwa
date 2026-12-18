@@ -246,6 +246,9 @@
     .form-baris { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
     .form-baris > span { width: 104px; flex-shrink: 0; font-weight: 500; }
     .form-baris .fld { flex: 1; min-width: 0; margin: 0; }
+    .nomor { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px 112px; font-size: 13px; color: var(--muted); }
+    .nomor:empty { display: none; }
+    .nomor button { padding: 9px 12px; border: 1px solid var(--field); border-radius: 8px; color: var(--text); font-size: 14px; }
     .periksa { display: flex; align-items: center; gap: 6px; padding: 8px 12px; }
     .periksa > span { flex: 1; font-size: 13px; min-width: 0; }
     .periksa button { border: 1px solid var(--field); background: none; border-radius: 20px; height: 36px; padding: 0 11px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
@@ -408,20 +411,12 @@ const P2H_ITEMS = {
     "Kontrol Panel & Fungsi Radio Komunikasi"
   ]
 };
-const P2H_UNITS = [["Articulated", "local_shipping", "amber", "dumpTruck"],
-  ["Bus 4X2", "directions_bus", "blue", "bus"],
+const P2H_UNITS = [["Bus 4X2", "directions_bus", "blue", "bus"],
   ["Bus 4X4", "directions_bus_filled", "indigo", "bus"],
-  ["Compactor", "agriculture", "orange", "heavy"],
   ["Crane Truck", "fire_truck", "teal", "heavy"],
-  ["Drilling", "precision_manufacturing", "amber", "heavy"],
   ["Dump Truck", "local_shipping_outlined", "green", "dumpTruck"],
   ["Dozer", "construction", "amber", "heavy"],
   ["Excavator", "construction_outlined", "orange", "heavy"],
-  ["Forklift", "forklift", "amber", "heavy"],
-  ["Fuel Truck", "local_gas_station", "red", "dumpTruck"],
-  ["Grader", "agriculture_outlined", "amber", "heavy"],
-  ["Light Dump Truck", "fire_truck_outlined", "blueGrey", "dumpTruck"],
-  ["LV 4X2", "directions_car", "grey", "light"],
   ["LV 4X4", "directions_car_filled", "blueGrey", "light"],
   ["Water Truck", "water_drop", "lightBlue", "dumpTruck"]];
 const KALIMAT_HARIAN = [
@@ -441,7 +436,7 @@ const KALIMAT_HARIAN = [
   "Semangat berkarya dengan budaya kerja aman dan jujur."
 ];
 
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 const SUPABASE_URL = 'https://kjbsmftecmltintlcfgc.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtqYnNtZnRlY21sdGludGxjZmdjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0NTc1MTEsImV4cCI6MjExMDAzMzUxMX0.CRToeONIvpPRexrLezJnnE5ANwx2qeBmlA-E3QBR1No';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -749,7 +744,7 @@ const MENU = () => {
   const { primary: p, accent: a } = tema();
   return [
     ['Layanan Utama', [['Absensi', 'event_available_rounded', p, 'absensi'], ['FTW', 'fact_check_rounded', a, 'ftw'], ['P2H', 'build_circle_rounded', p, 'p2h'], ['SAP', 'health_and_safety_rounded', '#D92626', 'sap']]],
-    ['Operasional &amp; K3LH', [['Meeting', 'groups_rounded', p, 'meeting'], ['Transport', 'directions_bus_rounded', '#0284C7', 'transport'], ['K3LH', 'verified_user_rounded', '#15803D', 'k3lh'], ['Tanda Tangan', 'draw_rounded', p, 'ttd'], ['Induksi', 'co_present_rounded', '#D97706', 'induksi'], ['Pakta', 'handshake_rounded', '#0F766E', 'pakta'], ['Bantuan', 'support_agent_rounded', p, 'bantuan'], ['iPeak', 'menu_book_rounded', '#4F46E5', 'ipeak']]],
+    ['Operasional &amp; K3LH', [['Meeting', 'groups_rounded', p, 'meeting'], ['Transport', 'directions_bus_rounded', '#0284C7', 'transport'], ['Kebijakan K3LH', 'verified_user_rounded', '#15803D', 'k3lh'], ['Sosialisasi', 'draw_rounded', p, 'ttd'], ['Induksi', 'co_present_rounded', '#D97706', 'induksi'], ['Komitmen Karyawan', 'handshake_rounded', '#0F766E', 'pakta'], ['Bantuan', 'support_agent_rounded', p, 'bantuan'], ['Refresh K3', 'menu_book_rounded', '#4F46E5', 'ipeak']]],
     ...(pengawas ? [['Pengawas', [['Peringatan', 'notifications_active_outlined', '#D92626', 'peringatan']]]] : []),
     ['Info Pribadi', [['ATR Pribadi', 'access_time_filled_rounded', p, 'atr'], ['Kesehatan', 'medical_information_rounded', a, 'kesehatan', 'baru']]]
   ];
@@ -1192,6 +1187,13 @@ HAL.p2h = {
       <div class="foot"><button type="button" class="btn b2 bulat" onclick="push('p2hDaftar')">DAFTAR P2H UNIT</button></div>`;
   }
 };
+const rapat = t => String(t).replace(/[^a-z0-9]/gi, '').toUpperCase();
+// Nomor unit per jenis dari menu Unit di dashboard. Daftar terakhir disimpan supaya tetap muncul tanpa sinyal.
+async function nomorUnit(jenis) {
+  const { data } = await sb.rpc('daftar_unit');
+  if (Array.isArray(data)) simpan('myrep_unit', data);
+  return (Array.isArray(data) ? data : baca('myrep_unit', [])).filter(x => x.jenis === jenis).map(x => x.nomor);
+}
 HAL.p2hForm = {
   async buka(el, s) {
     const [unit] = P2H_UNITS[s.params.u], n = new Date(), b = (l, isi) => `<div class="form-baris"><span>${l}</span>${isi}</div>`;
@@ -1199,13 +1201,23 @@ HAL.p2hForm = {
     el.innerHTML = bilah({ judul: unit, warna: 'b2' }) + `<div class="page">
       ${b('Tanggal', inp('Tanggal', tglISO(n), 'readonly'))}${b('Jam', inp('Jam', jam(n), 'readonly'))}${b('Lokasi', inp('lok', 'INDO'))}
       ${b('Koordinat GPS', `<input type="checkbox" name="pakai" checked aria-label="Pakai koordinat GPS" style="width:20px;height:20px;accent-color:var(--tint)" />${inp('gps', 'Mencari GPS...', 'readonly')}`)}
-      ${b('Nomor Unit', inp('no', '', 'placeholder="Contoh: INIPLC02" autocapitalize="characters"'))}${b('HM Unit', inp('hm', '', 'placeholder="Contoh: 12450" inputmode="decimal"'))}
+      ${b('Nomor Unit', inp('no', '', 'placeholder="Ketik atau pilih di bawah" autocapitalize="characters" autocomplete="off"'))}<div class="nomor"></div>${b('HM Unit', inp('hm', '', 'placeholder="Contoh: 12450" inputmode="decimal"'))}
       ${b('Shift', fld('', `<select name="shift" aria-label="Shift">${opsi([['1', 'Shift 1'], ['2', 'Shift 2'], ['3', 'Shift 3']])}</select>`))}</div>
       <div class="foot"><button type="button" class="btn b2">NEXT</button></div>`;
     const v = k => el.querySelector(`[name=${k}]`);
-    on(el, '.foot .btn', 'click', () => {
-      const no = v('no').value.trim().toUpperCase();
+    let daftar = [];
+    const resmi = () => daftar.find(n => rapat(n) === rapat(v('no').value));
+    const saran = () => {
+      const k = el.querySelector('.nomor'), cocok = daftar.filter(n => rapat(n).includes(rapat(v('no').value)));
+      k.innerHTML = !daftar.length || resmi() ? '' : cocok.map(n => `<button type="button">${esc(n)}</button>`).join('') || 'Nomor ini tidak ada di daftar unit.';
+      on(k, 'button', 'click', b => { v('no').value = b.textContent; saran(); });
+    };
+    v('no').addEventListener('input', saran);
+    nomorUnit(unit).then(n => { daftar = n; saran(); });
+    on(el, '.foot .btn', 'click', async () => {
+      const ketik = v('no').value.trim().toUpperCase(), no = resmi() || ketik;
       if (!no) return showToast('Isi Nomor Unit terlebih dahulu.');
+      if (daftar.length && !resmi() && !await dialog({ judul: 'Nomor unit tidak ada di daftar', isi: `"${esc(ketik)}" tidak terdaftar sebagai ${unit}. Periksa lagi, atau lanjutkan bila nomornya memang benar.`, aksi: [{ t: 'PERIKSA LAGI' }, { t: 'LANJUTKAN', v: true }] })) return;
       push('p2hPeriksa', { u: s.params.u, data: { unit_type: unit, unit_code: no, hm_km: v('hm').value.trim(), location_name: v('lok').value.trim(), gps_coords: v('pakai').checked && /\d/.test(v('gps').value) ? v('gps').value : '', shift_no: v('shift').value } });
     });
     try { const { coords: c } = await ambilGps(); v('gps').value = `${c.latitude.toFixed(6)}, ${c.longitude.toFixed(6)}`; } catch { v('gps').value = 'GPS tidak aktif'; }
@@ -1460,12 +1472,12 @@ HAL.k3lh = {
 };
 HAL.pakta = {
   buka(el, s) {
-    el.innerHTML = bilah({ judul: 'Pakta Integritas', warna: 'b2' }) + '<div class="page"><div class="card" style="padding:16px;line-height:1.5;margin-bottom:16px">Saya berkomitmen menjaga kejujuran data absensi, tidak memanipulasi lokasi GPS, tidak menitipkan absen, serta mematuhi seluruh peraturan perusahaan dan K3LH.</div><div data-t></div></div>';
+    el.innerHTML = bilah({ judul: 'Komitmen Karyawan', warna: 'b2' }) + '<div class="page"><div class="card" style="padding:16px;line-height:1.5;margin-bottom:16px">Saya berkomitmen menjaga kejujuran data absensi, tidak memanipulasi lokasi GPS, tidak menitipkan absen, serta mematuhi seluruh peraturan perusahaan dan K3LH.</div><div data-t></div></div>';
     this.cek(s);
   },
   async cek(s) {
     const { data } = await ambilTtd(), ada = data?.find(r => r.policy_code === 'PAKTA_INTEGRITAS_2026'), t = s.el.querySelector('[data-t]');
-    t.innerHTML = ada ? `<div class="card" style="background:${gelap() ? 'rgba(76,175,80,.2)' : '#E8F5E9'}">${lt({ ikon: 'verified', warna: '#4CAF50', judul: '* Digitally Signed *', sub: `${esc(nrp())} - ${esc(nama())}\n${waktu(ada.signed_at)}` })}</div>` : '<button type="button" class="btn">Tandatangani Pakta Integritas</button>';
+    t.innerHTML = ada ? `<div class="card" style="background:${gelap() ? 'rgba(76,175,80,.2)' : '#E8F5E9'}">${lt({ ikon: 'verified', warna: '#4CAF50', judul: '* Digitally Signed *', sub: `${esc(nrp())} - ${esc(nama())}\n${waktu(ada.signed_at)}` })}</div>` : '<button type="button" class="btn">Tandatangani Komitmen</button>';
     on(t, '.btn', 'click', async b => { b.disabled = true; await tandaTangan('PAKTA_INTEGRITAS_2026'); this.cek(s); });
   }
 };
@@ -1494,7 +1506,7 @@ HAL.induksi = {
 };
 HAL.ttd = {
   buka(el, s) {
-    el.innerHTML = bilah({ judul: 'Tanda Tangan Digital', aksi: tombolBar('refresh', 'Muat ulang', 'data-segar') }) + `<div class="page">${PUTAR}</div>`;
+    el.innerHTML = bilah({ judul: 'Sosialisasi &amp; Tanda Tangan', aksi: tombolBar('refresh', 'Muat ulang', 'data-segar') }) + `<div class="page">${PUTAR}</div>`;
     on(el, '[data-segar]', 'click', () => this.muat(s)); this.muat(s);
   },
   async muat(s) {
@@ -1532,7 +1544,7 @@ HAL.bantuan = {
 };
 HAL.ipeak = {
   buka(el, s) {
-    el.innerHTML = bilah({ judul: 'iPeak Learning', warna: 'ungu' }) + `<div class="page"><div class="card" style="background:#5B67CA;color:#fff;padding:16px;font-size:17px;font-weight:700;margin-bottom:16px">Halo, ${esc(nama())}!<br />Mau belajar apa hari ini?</div><div data-l>${PUTAR}</div></div>`;
+    el.innerHTML = bilah({ judul: 'Refresh K3', warna: 'ungu' }) + `<div class="page"><div class="card" style="background:#5B67CA;color:#fff;padding:16px;font-size:17px;font-weight:700;margin-bottom:16px">Halo, ${esc(nama())}!<br />Mau belajar apa hari ini?</div><div data-l>${PUTAR}</div></div>`;
     this.muat(s);
   },
   lanjut(s) { this.muat(s); },
@@ -1551,7 +1563,7 @@ HAL.ipeakMateri = {
   async buka(el, s) {
     const { m } = s.params, aman = /^https?:\/\//i.test(m.url || '');
     s.jawab = {};
-    el.innerHTML = bilah({ judul: 'Materi iPeak', warna: 'ungu' }) + `<div class="page"><div class="card pad"><b style="font-size:17px">${esc(m.title)}</b>${m.description ? `<div style="white-space:pre-line;margin-top:8px;font-size:14px">${esc(m.description)}</div>` : ''}${aman ? `<a class="btn b2" style="margin-top:14px;text-decoration:none" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${ic('link')}Buka Materi</a>` : ''}</div><div data-l>${PUTAR}</div></div>`;
+    el.innerHTML = bilah({ judul: 'Materi Refresh K3', warna: 'ungu' }) + `<div class="page"><div class="card pad"><b style="font-size:17px">${esc(m.title)}</b>${m.description ? `<div style="white-space:pre-line;margin-top:8px;font-size:14px">${esc(m.description)}</div>` : ''}${aman ? `<a class="btn b2" style="margin-top:14px;text-decoration:none" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${ic('link')}Buka Materi</a>` : ''}</div><div data-l>${PUTAR}</div></div>`;
     const { data, error } = await sb.rpc('ipeak_soal', { p_material: m.id }), l = el.querySelector('[data-l]');
     if (error) { l.innerHTML = tengah('Gagal memuat soal. Cek koneksi internet.'); return; }
     l.innerHTML = (data.length ? `<div class="h">Kuis (nilai lulus ${m.pass_score}%)</div>` : '') + data.map((q, i) => `<div class="card pad"><b style="font-size:14px">${i + 1}. ${esc(q.question)}</b>${q.options.map((o, n) => `<label class="radio"><input type="radio" name="q${i}" data-q="${esc(q.id)}" value="${n}" />${esc(o)}</label>`).join('')}</div>`).join('') + `<button type="button" class="btn" data-kirim>${data.length ? 'KIRIM JAWABAN' : 'TANDAI SELESAI'}</button>`;
