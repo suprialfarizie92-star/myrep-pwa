@@ -680,8 +680,8 @@
         <div id="trUser" style="font-size:13.5px;font-weight:700;margin-top:6px;line-height:1.5;">-</div>
       </div>
       <div class="tile-grid-2">
-        <div class="tile-card" onclick="showToast('Laporan Breakdown Sarana')"><div style="font-size:28px;">🚨</div><div class="tile-card-lbl">Breakdown Sarana</div></div>
-        <div class="tile-card" onclick="showToast('Fitur Car Pooling')"><div style="font-size:28px;">🚗</div><div class="tile-card-lbl">Car Pooling</div></div>
+        <div class="tile-card" onclick="openBreakdownModal()"><div style="font-size:28px;">🚨</div><div class="tile-card-lbl">Breakdown Sarana</div></div>
+        <div class="tile-card" onclick="openCarPoolModal()"><div style="font-size:28px;">🚗</div><div class="tile-card-lbl">Car Pooling</div></div>
         <div class="tile-card" onclick="showToast('Check In Bus Karyawan')"><div style="font-size:28px;">🚌</div><div class="tile-card-lbl">Check In Bus</div></div>
       </div>
     </div>
@@ -693,7 +693,7 @@
         <button class="btn-outline-navy" style="width:auto;padding:8px 16px;border-color:var(--border);color:var(--text);">Site Lain</button>
         <input class="inp" style="padding:8px 12px;" placeholder="Search..." />
       </div>
-      <div class="card" style="text-align:center;color:var(--muted);padding:34px 16px;">Belum ada meeting. Tekan <strong>+</strong> di kanan atas untuk membuat.</div>
+      <div id="meetingList" class="card" style="text-align:center;color:var(--muted);padding:34px 16px;">Memuat daftar meeting...</div>
     </div>
 
     <!-- ===== PAGE: K3LH ===== -->
@@ -705,7 +705,7 @@
       </div>
       <div class="card" style="text-align:center;">
         <div style="font-size:13px;margin-bottom:12px;">Saya telah menerima, mengetahui, dan memahami Kebijakan KP (K3 &amp; KO), Lingkungan Hidup, &amp; Energi Perusahaan.</div>
-        <button class="btn-navy" onclick="showToast('Persetujuan K3LH berhasil dicatat!')">✍ Setuju &amp; Tandatangani Digital</button>
+        <button class="btn-navy" onclick="signPolicy('K3LH_2026', 'Kebijakan K3LH & Energi')">✍ Setuju &amp; Tandatangani Digital</button>
       </div>
     </div>
 
@@ -716,7 +716,7 @@
         <div style="font-size:15px;font-weight:800;">Golden Rule PT. REP 2026</div>
         <div style="font-size:11.5px;color:var(--muted);margin:3px 0 8px;">Kode: GOLDEN_RULE_2026</div>
         <div style="font-size:13px;margin-bottom:12px;">Pernyataan komitmen mematuhi Golden Rules K3LH PT. Ryan Eka Pratama Site PAMA - IMM.</div>
-        <button class="btn-navy" onclick="showToast('Golden Rule PT. REP 2026 ditandatangani!')">Baca &amp; Tandatangani</button>
+        <button class="btn-navy" onclick="signPolicy('GOLDEN_RULE_2026', 'Golden Rule PT. REP 2026')">Baca &amp; Tandatangani</button>
       </div>
       <div class="section-title">Riwayat Tanda Tangan Digital</div>
       <div class="card" style="text-align:center;color:var(--muted);font-size:13px;">Belum ada dokumen yang ditandatangani.</div>
@@ -741,22 +741,22 @@
       <div class="card" style="font-size:14px;line-height:1.55;">
         Saya berkomitmen menjaga kejujuran data absensi, tidak memanipulasi lokasi GPS, tidak menitipkan absen, serta mematuhi seluruh peraturan perusahaan dan K3LH.
       </div>
-      <button class="btn-navy" onclick="showToast('Pakta Integritas berhasil ditandatangani!')">Tandatangani Pakta Integritas</button>
+      <button class="btn-navy" onclick="signPolicy('PAKTA_INTEGRITAS_2026', 'Pakta Integritas')">Tandatangani Pakta Integritas</button>
     </div>
 
     <!-- ===== PAGE: SERVICEDESK ===== -->
     <div id="pageServicedesk" class="page-body hidden">
       <div class="card">
         <label class="lbl">Kategori</label>
-        <select class="sel"><option>Aplikasi / IT</option><option>Absensi / GPS</option><option>FTW / Kesehatan</option><option>HRGA / Lainnya</option></select>
+        <select id="sdCat" class="sel"><option>Aplikasi / IT</option><option>Absensi / GPS</option><option>FTW / Kesehatan</option><option>HRGA / Lainnya</option></select>
         <label class="lbl">Judul Kendala</label>
         <input id="sdTitle" class="inp" type="text" placeholder="Judul Kendala" />
         <label class="lbl">Detail Kendala</label>
         <textarea id="sdDetail" class="txt" rows="3" placeholder="Jelaskan kendala Anda..."></textarea>
-        <button class="btn-navy" style="margin-top:12px;" onclick="showToast('Tiket bantuan berhasil dikirim!')">Kirim Tiket</button>
+        <button class="btn-navy" style="margin-top:12px;" onclick="submitServiceDesk()">Kirim Tiket</button>
       </div>
       <div class="section-title">Tiket Saya</div>
-      <div class="card" style="text-align:center;color:var(--muted);font-size:13px;">Belum ada tiket dikirim.</div>
+      <div id="sdList" class="card" style="text-align:center;color:var(--muted);font-size:13px;">Memuat tiket...</div>
     </div>
 
     <!-- ===== PAGE: iPEAK LEARNING ===== -->
@@ -793,9 +793,9 @@
         <div>NRP : <strong id="kesNrp">-</strong></div>
         <div>Nama : <strong id="kesName">-</strong></div>
       </div>
-      <div class="card"><div style="font-weight:700;font-size:13.5px;margin-bottom:8px;">Perusahaan*</div><label style="display:block;margin:6px 0;"><input type="radio" name="kesCo" checked /> PT. REP</label><label style="display:block;margin:6px 0;"><input type="radio" name="kesCo" /> Lainnya</label></div>
+      <div class="card"><div style="font-weight:700;font-size:13.5px;margin-bottom:8px;">Perusahaan*</div><label style="display:block;margin:6px 0;"><input type="radio" name="kesCo" value="PT. REP" checked /> PT. REP</label><label style="display:block;margin:6px 0;"><input type="radio" name="kesCo" value="Lainnya" /> Lainnya</label></div>
       <div id="kesQuestions"></div>
-      <button class="btn-navy" onclick="showToast('Data Monitoring Kesehatan Harian tersimpan!')">SUBMIT</button>
+      <button class="btn-navy" onclick="submitKesehatan()">SUBMIT</button>
     </div>
 
     <!-- ===== PAGE: SAP ===== -->
@@ -804,8 +804,10 @@
         <div style="font-size:36px;margin-bottom:8px;">🛡</div>
         <div style="font-weight:800;font-size:16px;">Safety Accountability Program (SAP)</div>
         <div style="font-size:13px;color:var(--muted);margin-top:6px;">Pelaporan KTA / TTA, Inspeksi, dan Observasi Tugas.</div>
-        <button class="btn-navy" style="margin-top:14px;" onclick="showToast('Form laporan SAP segera tersedia.')">+ Buat Laporan SAP</button>
+        <button class="btn-navy" style="margin-top:14px;" onclick="openSapModal()">+ Buat Laporan SAP</button>
       </div>
+      <div class="section-title">Riwayat Laporan SAP Saya</div>
+      <div id="sapList" class="card" style="text-align:center;color:var(--muted);font-size:13px;">Memuat laporan SAP...</div>
     </div>
 
     <!-- ===== PAGE: TUGAS ===== -->
@@ -855,7 +857,7 @@
 
       <div class="section-title">Aplikasi</div>
       <div class="list-group">
-        <button class="list-row" onclick="openPage('servicedesk')"><div class="list-row-left"><span style="font-size:20px;">📣</span><div><div class="list-row-title">Masukan &amp; Saran</div><div class="list-row-sub">Bantu kami meningkatkan aplikasi</div></div></div><span>›</span></button>
+        <button class="list-row" onclick="openFeedbackModal()"><div class="list-row-left"><span style="font-size:20px;">📣</span><div><div class="list-row-title">Masukan &amp; Saran</div><div class="list-row-sub">Bantu kami meningkatkan aplikasi</div></div></div><span>›</span></button>
         <button class="list-row" onclick="navigator.clipboard?.writeText(location.href);showToast('Tautan aplikasi disalin!')"><div class="list-row-left"><span style="font-size:20px;">🔗</span><div><div class="list-row-title">Bagikan Aplikasi</div><div class="list-row-sub">Salin tautan aplikasi web terbaru</div></div></div><span>›</span></button>
         <button class="list-row" onclick="location.reload()"><div class="list-row-left"><span style="font-size:20px;">📲</span><div><div class="list-row-title">Cek Pembaruan</div><div class="list-row-sub">Pastikan memakai versi terbaru</div></div></div><span>›</span></button>
         <button class="list-row" onclick="showToast('My REP Web PWA v1.0.0 — PT. Ryan Eka Pratama')"><div class="list-row-left"><span style="font-size:20px;">ℹ</span><div><div class="list-row-title">Tentang Aplikasi</div><div class="list-row-sub">Informasi versi &amp; pengembang</div></div></div><span>›</span></button>
@@ -1026,13 +1028,19 @@
     } else if (page === 'p2h') {
       title.textContent = 'P2H'; sub.textContent = ''; hdr.classList.add('blue');
       renderP2h();
-    } else if (page === 'meeting') {
-      title.textContent = 'Presensi Meeting'; sub.textContent = ''; hdr.classList.add('blue');
-      acts.innerHTML = `<button class="hdr-btn" style="font-size:22px;" onclick="openMeetingModal()">+</button>`;
+
     } else if (page === 'ipeak') {
       title.textContent = 'iPeak Learning'; sub.textContent = ''; hdr.classList.add('purple');
     } else if (page === 'atr') {
       title.textContent = 'ATR Pribadi'; sub.textContent = ''; loadAtr();
+    } else if (page === 'sap') {
+      title.textContent = 'SAP'; sub.textContent = ''; loadSapList();
+    } else if (page === 'servicedesk') {
+      title.textContent = 'ServiceDesk'; sub.textContent = ''; hdr.classList.add('blue'); loadServiceDesk();
+    } else if (page === 'meeting') {
+      title.textContent = 'Presensi Meeting'; sub.textContent = ''; hdr.classList.add('blue');
+      acts.innerHTML = `<button class="hdr-btn" style="font-size:22px;" onclick="openMeetingModal()">+</button>`;
+      loadMeetings();
     } else if (page === 'kesehatan') {
       title.textContent = 'Monitoring Kesehatan Harian'; sub.textContent = ''; hdr.classList.add('blue');
       renderKesehatan();
@@ -1054,7 +1062,7 @@
   function renderP2h() {
     document.getElementById('p2hUser').textContent = `${currentEmp?.full_name || '-'} (${currentEmp?.employee_no || '-'})`;
     document.getElementById('p2hGrid').innerHTML = P2H_UNITS.map(([name, icon]) =>
-      `<div class="tile-card" onclick="showToast('Membuka form P2H ${name}')"><div style="font-size:28px;">${icon}</div><div class="tile-card-lbl">${name}</div></div>`
+      `<div class="tile-card" onclick="openP2hModal('${name}')"><div style="font-size:28px;">${icon}</div><div class="tile-card-lbl">${name}</div></div>`
     ).join('');
   }
 
@@ -1065,8 +1073,8 @@
     document.getElementById('kesQuestions').innerHTML = KES_QS.map((q, i) => `
       <div class="card">
         <div style="font-weight:700;font-size:13.5px;margin-bottom:8px;">${q}</div>
-        <label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13.5px;"><input type="radio" name="kq${i}" /> YA</label>
-        <label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13.5px;"><input type="radio" name="kq${i}" checked /> TIDAK</label>
+        <label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13.5px;"><input type="radio" name="kq${i}" value="true" /> YA</label>
+        <label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13.5px;"><input type="radio" name="kq${i}" value="false" checked /> TIDAK</label>
       </div>`).join('');
   }
 
@@ -1079,7 +1087,7 @@
       <input id="mtgCode" class="inp" value="1234" />
       <div style="display:flex;gap:10px;margin-top:16px;">
         <button class="btn-outline-navy" onclick="closeModal()">Batal</button>
-        <button class="btn-navy" onclick="closeModal();showToast('Meeting berhasil dibuat!')">Simpan</button>
+        <button class="btn-navy" onclick="submitMeeting()">Simpan</button>
       </div>`);
   }
 
@@ -1143,12 +1151,15 @@
     if (!confirm(`Yakin melakukan ${label} di ${selectedLoc.name}?`)) return;
     const { error } = await sb.from('attendance_events').insert({
       employee_id: currentUser.id,
+      kind: 'presence',
       event_type: presenceMode,
-      captured_at: new Date().toISOString(),
-      lat: lastCoords.latitude,
-      lng: lastCoords.longitude,
+      latitude: lastCoords.latitude,
+      longitude: lastCoords.longitude,
+      accuracy: lastCoords.accuracy || null,
+      is_mocked: false,
+      status: 'valid',
       device_credential_id: getDeviceId(),
-      source: 'ios_pwa'
+      client_time: new Date().toISOString()
     });
     if (error) { showToast('Gagal absensi: ' + error.message); return; }
     showToast(`${label} berhasil tercatat!`);
@@ -1194,10 +1205,11 @@
     const f = calcFatigue();
     const { error } = await sb.from('ftw_submissions').insert({
       employee_id: currentUser.id,
-      shift_no: parseInt(document.getElementById('ftwShift').value,10),
+      shift_no: String(document.getElementById('ftwShift').value),
       unit: document.getElementById('ftwUnit').value.trim() || '-',
       sleep_12h: `${f.s12} JAM`, sleep_36h: `${f.s36} JAM`, wake_time: f.wake,
-      drowsy_meds: f.meds, has_problem: f.prob, onsite: true,
+      drowsy_meds: f.meds, has_problem: f.prob, onsite: 'Onsite',
+      status: f.status,
       submitted_at: new Date().toISOString()
     });
     if (error) { showToast('Gagal simpan FTW: ' + error.message); return; }
@@ -1221,10 +1233,14 @@
   async function loadAtr() {
     document.getElementById('atrName').textContent = currentEmp?.full_name || '-';
     document.getElementById('atrNrp').textContent = 'NRP: ' + (currentEmp?.employee_no || '-');
-    const { data } = await sb.from('attendance_events').select('*').eq('employee_id', currentUser.id).order('captured_at', { ascending:false }).limit(30);
+    const { data } = await sb.from('attendance_events').select('*').eq('employee_id', currentUser.id).order('created_at', { ascending:false }).limit(30);
     const box = document.getElementById('atrHistory');
     if (!data || data.length === 0) { box.textContent = 'Belum ada catatan absensi pada bulan ini.'; return; }
-    box.innerHTML = data.map(r => `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:12.5px;"><strong>${r.event_type.toUpperCase()}</strong><span>${new Date(r.captured_at).toLocaleString('id-ID')}</span></div>`).join('');
+    box.innerHTML = data.map(r => {
+      const ts = r.client_time || r.created_at;
+      const ev = (r.event_type || r.kind || '-').toUpperCase();
+      return `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:12.5px;"><strong>${ev}</strong><span>${new Date(ts).toLocaleString('id-ID')}</span></div>`;
+    }).join('');
   }
 
   // KONFIRMASI PENDAFTARAN PERANGKAT WAJIB SEBELUM MASUK MENU
@@ -1430,6 +1446,254 @@
         <div style="word-break:break-all;"><strong>Device ID:</strong> ${getDeviceId()}</div>
       </div>
       <button class="btn-navy" style="margin-top:14px;" onclick="closeModal()">Tutup</button>`);
+  }
+
+
+  // ==================== SUPABASE CONNECTED MODULES ====================
+  // 1. P2H REPORTS
+  function openP2hModal(unitType) {
+    openModal(`
+      <div class="modal-title">P2H - ${unitType}</div>
+      <label class="lbl">Kode / No. Lambung Unit</label>
+      <input id="p2hCode" class="inp" placeholder="Contoh: DT124 / LV01" />
+      <label class="lbl">HM / KM</label>
+      <input id="p2hHm" class="inp" placeholder="Contoh: 12450" />
+      <label class="lbl">Lokasi</label>
+      <input id="p2hLoc" class="inp" value="${selectedLoc.name}" />
+      <label class="lbl">Shift</label>
+      <select id="p2hShift" class="sel"><option value="1">Shift 1</option><option value="2">Shift 2</option><option value="3">Shift 3</option></select>
+      <label class="lbl">Kondisi Unit</label>
+      <select id="p2hCond" class="sel"><option value="Aman">Aman / Siap Operasi</option><option value="Perhatian">Perhatian / Perlu Perbaikan</option><option value="Stop">Stop Operasi</option></select>
+      <label class="lbl">Catatan</label>
+      <textarea id="p2hNotes" class="txt" rows="2" placeholder="Catatan pemeriksaan..."></textarea>
+      <div style="display:flex;gap:10px;margin-top:14px;">
+        <button class="btn-outline-navy" onclick="closeModal()">Batal</button>
+        <button class="btn-navy" onclick="submitP2h('${unitType}')">Simpan P2H</button>
+      </div>`);
+  }
+  async function submitP2h(unitType) {
+    const { error } = await sb.from('p2h_reports').insert({
+      employee_id: currentUser.id,
+      unit_type: unitType,
+      unit_code: document.getElementById('p2hCode').value.trim() || '-',
+      hm_km: document.getElementById('p2hHm').value.trim() || '-',
+      location_name: document.getElementById('p2hLoc').value.trim() || selectedLoc.name,
+      gps_coords: lastCoords ? `${lastCoords.latitude},${lastCoords.longitude}` : null,
+      shift_no: String(document.getElementById('p2hShift').value),
+      condition_status: document.getElementById('p2hCond').value,
+      notes: document.getElementById('p2hNotes').value.trim() || null,
+      checklist: {}
+    });
+    if (error) { showToast('Gagal simpan P2H: ' + error.message); return; }
+    closeModal();
+    document.getElementById('stP2h').textContent = 'Sudah';
+    showToast(`P2H ${unitType} berhasil disimpan!`);
+  }
+
+  // 2. SAP REPORTS
+  function openSapModal() {
+    openModal(`
+      <div class="modal-title">Buat Laporan SAP</div>
+      <label class="lbl">Kategori</label>
+      <select id="sapCat" class="sel"><option value="KTA">KTA (Kondisi Tidak Aman)</option><option value="TTA">TTA (Tindakan Tidak Aman)</option><option value="Inspeksi">Inspeksi</option><option value="Observasi">Observasi Tugas</option></select>
+      <label class="lbl">Tingkat Risiko</label>
+      <select id="sapSev" class="sel"><option value="Rendah">Rendah</option><option value="Sedang">Sedang</option><option value="Tinggi">Tinggi</option></select>
+      <label class="lbl">Lokasi</label>
+      <input id="sapLoc" class="inp" value="${selectedLoc.name}" />
+      <label class="lbl">Deskripsi Temuan</label>
+      <textarea id="sapDesc" class="txt" rows="3" placeholder="Jelaskan temuan..."></textarea>
+      <label class="lbl">Tindakan Langsung</label>
+      <input id="sapAct" class="inp" placeholder="Tindakan perbaikan sementara..." />
+      <div style="display:flex;gap:10px;margin-top:14px;">
+        <button class="btn-outline-navy" onclick="closeModal()">Batal</button>
+        <button class="btn-navy" onclick="submitSap()">Kirim SAP</button>
+      </div>`);
+  }
+  async function submitSap() {
+    const desc = document.getElementById('sapDesc').value.trim();
+    if (!desc) { showToast('Isi deskripsi temuan.'); return; }
+    const { error } = await sb.from('sap_reports').insert({
+      employee_id: currentUser.id,
+      category: document.getElementById('sapCat').value,
+      severity: document.getElementById('sapSev').value,
+      location: document.getElementById('sapLoc').value.trim() || selectedLoc.name,
+      description: desc,
+      immediate_action: document.getElementById('sapAct').value.trim() || '-',
+      status: 'Open',
+      submitted_at: new Date().toISOString()
+    });
+    if (error) { showToast('Gagal kirim SAP: ' + error.message); return; }
+    closeModal();
+    showToast('Laporan SAP berhasil dikirim!');
+    loadSapList();
+  }
+  async function loadSapList() {
+    const box = document.getElementById('sapList');
+    const { data, error } = await sb.from('sap_reports').select('*').eq('employee_id', currentUser.id).order('submitted_at', { ascending:false }).limit(15);
+    if (error || !data || data.length === 0) { box.textContent = 'Belum ada laporan SAP.'; return; }
+    box.innerHTML = data.map(r => `<div style="text-align:left;padding:10px 0;border-bottom:1px solid var(--border);font-size:12.5px;"><strong>${r.category} • ${r.severity}</strong><div style="margin:2px 0;">${r.description}</div><div style="color:var(--muted);font-size:11px;">${r.location} • ${r.status || 'Open'}</div></div>`).join('');
+  }
+
+  // 3. KESEHATAN HARIAN (health_records)
+  async function submitKesehatan() {
+    const co = document.querySelector('input[name="kesCo"]:checked')?.value || 'PT. REP';
+    const q = i => document.querySelector(`input[name="kq${i}"]:checked`)?.value === 'true';
+    const { error } = await sb.from('health_records').insert({
+      employee_id: currentUser.id,
+      company: co,
+      has_symptoms: q(0),
+      chest_pain: q(1),
+      shortness_of_breath: q(2),
+      heartburn: q(3),
+      cold_sweat: q(4)
+    });
+    if (error) { showToast('Gagal simpan kesehatan: ' + error.message); return; }
+    showToast('Data Monitoring Kesehatan Harian tersimpan!');
+    openPage('home');
+  }
+
+  // 4. SERVICEDESK TICKETS
+  async function submitServiceDesk() {
+    const subj = document.getElementById('sdTitle').value.trim();
+    const desc = document.getElementById('sdDetail').value.trim();
+    if (!subj || !desc) { showToast('Isi judul dan detail kendala.'); return; }
+    const { error } = await sb.from('service_desk_tickets').insert({
+      employee_id: currentUser.id,
+      category: document.getElementById('sdCat').value,
+      subject: subj,
+      description: desc,
+      status: 'Open'
+    });
+    if (error) { showToast('Gagal kirim tiket: ' + error.message); return; }
+    document.getElementById('sdTitle').value = '';
+    document.getElementById('sdDetail').value = '';
+    showToast('Tiket bantuan berhasil dikirim!');
+    loadServiceDesk();
+  }
+  async function loadServiceDesk() {
+    const box = document.getElementById('sdList');
+    const { data } = await sb.from('service_desk_tickets').select('*').eq('employee_id', currentUser.id).order('created_at', { ascending:false }).limit(10);
+    if (!data || data.length === 0) { box.textContent = 'Belum ada tiket dikirim.'; return; }
+    box.innerHTML = data.map(r => `<div style="text-align:left;padding:10px 0;border-bottom:1px solid var(--border);font-size:12.5px;"><strong>${r.subject}</strong><div style="color:var(--muted);font-size:11px;">${r.category} • ${r.status || 'Open'}</div></div>`).join('');
+  }
+
+  // 5. POLICY ACKNOWLEDGEMENTS (K3LH, Golden Rule, Pakta)
+  async function signPolicy(code, label) {
+    const { error } = await sb.from('policy_acknowledgements').insert({
+      employee_id: currentUser.id,
+      policy_code: code,
+      signed_at: new Date().toISOString()
+    });
+    if (error) { showToast('Gagal menyimpan tanda tangan: ' + error.message); return; }
+    showToast(`${label} berhasil ditandatangani!`);
+  }
+
+  // 6. MEETINGS
+  async function submitMeeting() {
+    const title = document.getElementById('mtgTitle').value.trim();
+    const code = document.getElementById('mtgCode').value.trim() || '1234';
+    if (!title) { showToast('Isi judul meeting.'); return; }
+    const { error } = await sb.from('meetings').insert({
+      site_name: 'INDO',
+      category: 'Safety Meeting',
+      title,
+      organizer: currentEmp?.full_name || '-',
+      attendance_code: code,
+      start_time: new Date().toISOString(),
+      created_by: currentUser.id
+    });
+    if (error) { showToast('Gagal membuat meeting: ' + error.message); return; }
+    closeModal();
+    showToast('Meeting berhasil dibuat!');
+    loadMeetings();
+  }
+  async function loadMeetings() {
+    const box = document.getElementById('meetingList');
+    const { data } = await sb.from('meetings').select('*').order('created_at', { ascending:false }).limit(15);
+    if (!data || data.length === 0) { box.innerHTML = 'Belum ada meeting. Tekan <strong>+</strong> di kanan atas untuk membuat.'; return; }
+    box.innerHTML = data.map(m => `<div style="display:flex;justify-content:space-between;align-items:center;text-align:left;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;"><div><strong>${m.title}</strong><div style="color:var(--muted);font-size:11px;">${m.site_name || 'INDO'} • Kode: ${m.attendance_code || '-'}</div></div><button class="btn-outline-navy" style="width:auto;padding:6px 12px;font-size:12px;" onclick="attendMeeting('${m.id}')">Hadir</button></div>`).join('');
+  }
+  async function attendMeeting(meetingId) {
+    const { error } = await sb.from('meeting_attendances').insert({
+      meeting_id: meetingId,
+      employee_id: currentUser.id,
+      attended_at: new Date().toISOString()
+    });
+    if (error) { showToast('Gagal presensi meeting: ' + error.message); return; }
+    showToast('Kehadiran meeting tercatat!');
+  }
+
+  // 7. TRANSPORT: BREAKDOWN & CAR POOLING
+  function openBreakdownModal() {
+    openModal(`
+      <div class="modal-title">Laporan Breakdown Sarana</div>
+      <label class="lbl">No. Lambung</label><input id="bdHull" class="inp" placeholder="LV01 / DT124" />
+      <label class="lbl">Tipe Unit</label><input id="bdType" class="inp" placeholder="LV / DT / Bus" />
+      <label class="lbl">Lokasi</label><input id="bdLoc" class="inp" value="${selectedLoc.name}" />
+      <label class="lbl">Deskripsi Kerusakan</label><textarea id="bdDesc" class="txt" rows="2"></textarea>
+      <div style="display:flex;gap:10px;margin-top:14px;">
+        <button class="btn-outline-navy" onclick="closeModal()">Batal</button>
+        <button class="btn-navy" onclick="submitBreakdown()">Kirim</button>
+      </div>`);
+  }
+  async function submitBreakdown() {
+    const { error } = await sb.from('breakdown_reports').insert({
+      employee_id: currentUser.id,
+      hull_no: document.getElementById('bdHull').value.trim() || '-',
+      unit_type: document.getElementById('bdType').value.trim() || '-',
+      location: document.getElementById('bdLoc').value.trim() || selectedLoc.name,
+      breakdown_date: new Date().toISOString().slice(0,10),
+      breakdown_time: new Date().toTimeString().slice(0,5),
+      damage_desc: document.getElementById('bdDesc').value.trim() || '-',
+      status: 'Open'
+    });
+    if (error) { showToast('Gagal kirim laporan: ' + error.message); return; }
+    closeModal(); showToast('Laporan Breakdown tersimpan!');
+  }
+
+  function openCarPoolModal() {
+    openModal(`
+      <div class="modal-title">Order Car Pooling</div>
+      <label class="lbl">Lokasi Jemput</label><input id="cpPick" class="inp" value="${selectedLoc.name}" />
+      <label class="lbl">Tujuan</label><input id="cpDest" class="inp" placeholder="Tujuan..." />
+      <label class="lbl">Jumlah Penumpang</label><input id="cpPax" class="inp" type="number" value="1" min="1" />
+      <label class="lbl">Keperluan / Aktivitas</label><input id="cpAct" class="inp" placeholder="Keperluan..." />
+      <div style="display:flex;gap:10px;margin-top:14px;">
+        <button class="btn-outline-navy" onclick="closeModal()">Batal</button>
+        <button class="btn-navy" onclick="submitCarPool()">Order</button>
+      </div>`);
+  }
+  async function submitCarPool() {
+    const { error } = await sb.from('car_pooling_orders').insert({
+      employee_id: currentUser.id,
+      order_date: new Date().toISOString().slice(0,10),
+      start_time: new Date().toTimeString().slice(0,5),
+      passengers: parseInt(document.getElementById('cpPax').value || '1', 10),
+      pickup_location: document.getElementById('cpPick').value.trim() || selectedLoc.name,
+      destination: document.getElementById('cpDest').value.trim() || '-',
+      activity: document.getElementById('cpAct').value.trim() || '-',
+      status: 'Requested'
+    });
+    if (error) { showToast('Gagal order car pooling: ' + error.message); return; }
+    closeModal(); showToast('Order Car Pooling berhasil dikirim!');
+  }
+
+  // 8. FEEDBACKS
+  function openFeedbackModal() {
+    openModal(`
+      <div class="modal-title">Masukan &amp; Saran</div>
+      <textarea id="fbMsg" class="txt" rows="4" placeholder="Tulis masukan atau saran untuk aplikasi..."></textarea>
+      <div style="display:flex;gap:10px;margin-top:14px;">
+        <button class="btn-outline-navy" onclick="closeModal()">Batal</button>
+        <button class="btn-navy" onclick="submitFeedback()">Kirim</button>
+      </div>`);
+  }
+  async function submitFeedback() {
+    const msg = document.getElementById('fbMsg').value.trim();
+    if (!msg) { showToast('Isi pesan terlebih dahulu.'); return; }
+    const { error } = await sb.from('feedbacks').insert({ employee_id: currentUser.id, message: msg });
+    if (error) { showToast('Gagal mengirim masukan: ' + error.message); return; }
+    closeModal(); showToast('Terima kasih atas masukannya!');
   }
 
   function refreshAll() { loadProfile(); showToast('Data diperbarui.'); }
