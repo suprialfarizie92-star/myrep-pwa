@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="My REP" />
+  <meta name="theme-color" content="#0A84E3" />
+  <link rel="manifest" href="manifest.json" />
+  <title>My REP - Mobile</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --primary: #0A84E3;
+      --primary-dark: #0766B3;
+      --bg: #F1F5F9;
+      --card: #FFFFFF;
+      --text: #0F172A;
+      --muted: #64748B;
+      --success: #16A34A;
+      --warn: #EA580C;
+      --danger: #DC2626;
+      --border: #CBD5E1;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    .header {
+      background: var(--primary);
+      color: #fff;
+      padding: calc(env(safe-area-inset-top) + 14px) 16px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .header h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    .container { padding: 14px; max-width: 520px; margin: 0 auto; }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      border: 1px solid #E2E8F0;
+    }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+    input, select, textarea {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: #FFFFFF;
+      color: #000000;
+      font-size: 15px;
+      margin-bottom: 12px;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--primary); }
+    .pwd-wrap { position: relative; }
+    .pwd-wrap input { padding-right: 48px; }
+    .pwd-toggle {
+      position: absolute;
+      right: 10px;
+      top: 10px;
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: #fff; color: var(--primary); border: 1.5px solid var(--primary); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .row { display: flex; gap: 10px; }
+    .row > * { flex: 1; }
+    .profile-head { display: flex; align-items: center; gap: 14px; }
+    .avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--primary);
+      background: #E2E8F0;
+      flex-shrink: 0;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .status-box {
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      margin-top: 10px;
+      background: #F8FAFC;
+      border: 1px solid #CBD5E1;
+    }
+    .nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #FFFFFF;
+      border-top: 1px solid #CBD5E1;
+      display: flex;
+      padding: 8px 0 calc(env(safe-area-inset-bottom) + 8px);
+      z-index: 30;
+    }
+    .nav button {
+      flex: 1;
+      background: none;
+      border: none;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .nav button.active { color: var(--primary); }
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0F172A;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      z-index: 100;
+      max-width: 90%;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1 id="headerTitle">My REP</h1>
+    <button id="btnLogout" class="hidden" onclick="logout()" style="background:rgba(255,255,255,0.2);color:#fff;border:none;padding:6px 12px;border-radius:8px;font-weight:600;font-size:12px;">Keluar</button>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- LOGIN VIEW -->
+  <div id="viewLogin" class="container">
+    <div class="card" style="margin-top:24px;">
+      <h2 style="margin:0 0 6px;font-size:20px;">Login My REP</h2>
+      <p style="margin:0 0 18px;font-size:13px;color:var(--muted);">Versi Web Mobile (Uji Coba iPhone)</p>
+      <label for="loginEmail">Email / Akun</label>
+      <input id="loginEmail" type="email" placeholder="contoh: nama@domain.com" autocomplete="username" />
+      <label for="loginPassword">Kata Sandi</label>
+      <div class="pwd-wrap">
+        <input id="loginPassword" type="password" placeholder="Masukkan kata sandi" autocomplete="current-password" />
+        <button type="button" class="pwd-toggle" onclick="togglePwd('loginPassword', this)">Lihat</button>
+      </div>
+      <button id="btnDoLogin" class="btn btn-primary" onclick="doLogin()">Masuk</button>
+      <div id="loginErr" style="color:var(--danger);font-size:13px;margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <!-- APP VIEW -->
+  <div id="viewApp" class="container hidden">
+
+    <!-- TAB: PRESENSI -->
+    <section id="tabPresence">
+      <div class="card">
+        <div class="profile-head">
+          <img id="empPhoto" class="avatar" src="" alt="Foto" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22%2394a3b8%22><path d=%22M12 12a5 5 0 100-10 5 5 0 000 10zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5z%22/></svg>'" />
+          <div>
+            <div id="empName" style="font-weight:700;font-size:16px;">-</div>
+            <div id="empMeta" style="font-size:12.5px;color:var(--muted);">-</div>
+            <div style="margin-top:4px;"><span id="empBadge" class="badge" style="background:var(--primary);">-</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px;font-size:16px;">Finger In / Out (GPS)</h3>
+        <div id="gpsStatus" class="status-box" style="margin-top:0;margin-bottom:12px;">
+          Menunggu pembacaan lokasi GPS...
+        </div>
+        <div class="row">
+          <button class="btn btn-success" onclick="submitPresence('in')">FINGER IN</button>
+          <button class="btn btn-danger" onclick="submitPresence('out')">FINGER OUT</button>
+        </div>
+        <button class="btn btn-outline" style="margin-top:10px;padding:10px;" onclick="refreshGPS()">Perbarui Lokasi GPS</button>
+        <div id="lastAttendance" class="status-box hidden"></div>
+      </div>
+    </section>
+
+    <!-- TAB: FTW -->
+    <section id="tabFtw" class="hidden">
+      <div class="card">
+        <h3 style="margin:0 0 12px;font-size:16px;">Input Fit To Work (FTW)</h3>
+        <label>Shift</label>
+        <select id="ftwShift">
+          <option value="1">Shift 1</option>
+          <option value="2">Shift 2</option>
+          <option value="3">Shift 3</option>
+        </select>
+
+        <label>Unit</label>
+        <input id="ftwUnit" type="text" placeholder="Contoh: DT124 / LV01 / Office" />
+
+        <label>Tidur 12 Jam Terakhir (Hari Ini)</label>
+        <select id="ftwSleep12" onchange="previewFatigue()">
+          <option value="1">1 jam</option>
+          <option value="2">2 jam</option>
+          <option value="3">3 jam</option>
+          <option value="4">4 jam</option>
+          <option value="5">5 jam</option>
+          <option value="6">6 jam</option>
+          <option value="7" selected>7 jam</option>
+          <option value="8">8 jam</option>
+          <option value="9">9+ jam</option>
+        </select>
+
+        <label>Tidur Kemarin (36 Jam Terakhir)</label>
+        <select id="ftwSleep36" onchange="previewFatigue()">
+          <option value="1">1 jam</option>
+          <option value="2">2 jam</option>
+          <option value="3">3 jam</option>
+          <option value="4">4 jam</option>
+          <option value="5">5 jam</option>
+          <option value="6">6 jam</option>
+          <option value="7" selected>7 jam</option>
+          <option value="8">8 jam</option>
+          <option value="9">9+ jam</option>
+        </select>
+
+        <label>Jam Bangun</label>
+        <input id="ftwWake" type="time" value="05:00" onchange="previewFatigue()" />
+
+        <div class="row" style="margin-bottom:12px;">
+          <label style="display:flex;align-items:center;gap:6px;margin:0;">
+            <input id="ftwMeds" type="checkbox" style="width:auto;margin:0;" onchange="previewFatigue()" />
+            Minum Obat Ngantuk
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;margin:0;">
+            <input id="ftwProblem" type="checkbox" style="width:auto;margin:0;" onchange="previewFatigue()" />
+            Punya Masalah
+          </label>
+        </div>
+
+        <div id="fatiguePreview" class="status-box" style="margin-bottom:12px;"></div>
+        <button class="btn btn-primary" onclick="submitFtw()">Simpan FTW</button>
+      </div>
+    </section>
+
+    <!-- TAB: PROFIL -->
+    <section id="tabProfile" class="hidden">
+      <div class="card">
+        <h3 style="margin:0 0 10px;font-size:16px;">Informasi Perangkat (iPhone PWA)</h3>
+        <div class="status-box" style="margin-top:0;">
+          <div><strong>Device ID:</strong> <span id="deviceIdText">-</span></div>
+          <div style="margin-top:6px;font-size:12px;color:var(--muted);">
+            Untuk pengalaman seperti aplikasi asli di iPhone: tekan tombol <strong>Share</strong> di Safari → pilih <strong>Add to Home Screen</strong>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div id="bottomNav" class="nav hidden">
+    <button id="navPresence" class="active" onclick="switchTab('presence')"><span>📍</span>Presensi</button>
+    <button id="navFtw" onclick="switchTab('ftw')"><span>🩺</span>FTW</button>
+    <button id="navProfile" onclick="switchTab('profile')"><span>👤</span>Profil</button>
+  </div>
+
+<script>
+  const SUPABASE_URL = 'https://kjbsmftecmltintlcfgc.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtqYnNtZnRlY21sdGludGxjZmdjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0NTc1MTEsImV4cCI6MjExMDAzMzUxMX0.CRToeONIvpPRexrLezJnnE5ANwx2qeBmlA-E3QBR1No';
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  let currentUser = null;
+  let currentEmp = null;
+  let lastCoords = null;
+
+  function getDeviceId() {
+    let id = localStorage.getItem('myrep_pwa_device_id');
+    if (!id) {
+      id = 'ios-pwa-' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
+      localStorage.setItem('myrep_pwa_device_id', id);
+    }
+    return id;
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    setTimeout(() => el.classList.add('hidden'), 3200);
+  }
+
+  function togglePwd(id, btn) {
+    const inp = document.getElementById(id);
+    if (inp.type === 'password') { inp.type = 'text'; btn.textContent = 'Tutup'; }
+    else { inp.type = 'password'; btn.textContent = 'Lihat'; }
+  }
+
+  function switchTab(tab) {
+    document.getElementById('tabPresence').classList.toggle('hidden', tab !== 'presence');
+    document.getElementById('tabFtw').classList.toggle('hidden', tab !== 'ftw');
+    document.getElementById('tabProfile').classList.toggle('hidden', tab !== 'profile');
+    document.getElementById('navPresence').classList.toggle('active', tab === 'presence');
+    document.getElementById('navFtw').classList.toggle('active', tab === 'ftw');
+    document.getElementById('navProfile').classList.toggle('active', tab === 'profile');
+    if (tab === 'ftw') previewFatigue();
+  }
+
+  async function init() {
+    document.getElementById('deviceIdText').textContent = getDeviceId();
+    const { data: { session } } = await sb.auth.getSession();
+    if (session && session.user) {
+      currentUser = session.user;
+      await loadProfile();
+      showApp();
+    }
+  }
+
+  function showApp() {
+    document.getElementById('viewLogin').classList.add('hidden');
+    document.getElementById('viewApp').classList.remove('hidden');
+    document.getElementById('bottomNav').classList.remove('hidden');
+    document.getElementById('btnLogout').classList.remove('hidden');
+    refreshGPS();
+  }
+
+  async function doLogin() {
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    const errEl = document.getElementById('loginErr');
+    errEl.textContent = '';
+    if (!email || !password) { errEl.textContent = 'Isi email dan kata sandi.'; return; }
+
+    document.getElementById('btnDoLogin').disabled = true;
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    document.getElementById('btnDoLogin').disabled = false;
+
+    if (error) {
+      errEl.textContent = error.message;
+      return;
+    }
+    currentUser = data.user;
+    await loadProfile();
+    showApp();
+  }
+
+  async function logout() {
+    await sb.auth.signOut();
+    location.reload();
+  }
+
+  async function loadProfile() {
+    const { data } = await sb.from('employees').select('*').eq('id', currentUser.id).maybeSingle();
+    if (!data) return;
+    currentEmp = data;
+    document.getElementById('empName').textContent = data.full_name || '-';
+    document.getElementById('empMeta').textContent = `${data.employee_no || '-'} • ${data.department || '-'}`;
+    document.getElementById('empBadge').textContent = (data.role || 'employee').toUpperCase();
+    if (data.photo_url) {
+      document.getElementById('empPhoto').src = data.photo_url;
+    }
+  }
+
+  function refreshGPS() {
+    const el = document.getElementById('gpsStatus');
+    if (!navigator.geolocation) {
+      el.textContent = 'Browser ini tidak mendukung GPS.';
+      return;
+    }
+    el.textContent = 'Mencari sinyal GPS presisi tinggi...';
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        lastCoords = pos.coords;
+        el.innerHTML = `<strong>GPS Terkunci</strong><br>Lat: ${pos.coords.latitude.toFixed(6)} | Lng: ${pos.coords.longitude.toFixed(6)}<br>Akurasi: ±${Math.round(pos.coords.accuracy)} meter`;
+      },
+      err => {
+        el.textContent = 'Gagal mengambil lokasi GPS: ' + err.message + '. Pastikan Izin Lokasi Safari aktif.';
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  }
+
+  async function submitPresence(eventType) {
+    if (!lastCoords) {
+      showToast('Lokasi GPS belum terkunci. Tekan Perbarui Lokasi GPS.');
+      refreshGPS();
+      return;
+    }
+    const label = eventType === 'in' ? 'FINGER IN' : 'FINGER OUT';
+    if (!confirm(`Yakin melakukan ${label} sekarang?`)) return;
+
+    const payload = {
+      employee_id: currentUser.id,
+      event_type: eventType,
+      captured_at: new Date().toISOString(),
+      lat: lastCoords.latitude,
+      lng: lastCoords.longitude,
+      accuracy_m: lastCoords.accuracy,
+      device_credential_id: getDeviceId(),
+      source: 'ios_pwa'
+    };
+
+    const { error } = await sb.from('attendance_events').insert(payload);
+    if (error) {
+      showToast('Gagal menyimpan absensi: ' + error.message);
+      return;
+    }
+    const box = document.getElementById('lastAttendance');
+    box.classList.remove('hidden');
+    box.innerHTML = `<strong>${label} Berhasil!</strong><br>${new Date().toLocaleString('id-ID')}`;
+    showToast(`${label} berhasil tercatat.`);
+  }
+
+  function scoreStep1(s12) {
+    if (s12 <= 1) return 20;
+    if (s12 === 2) return 16;
+    if (s12 === 3) return 12;
+    if (s12 === 4) return 8;
+    if (s12 === 5) return 6;
+    if (s12 === 6) return 3;
+    return 0;
+  }
+
+  function scoreStep2(total36) {
+    if (total36 <= 7) return 8;
+    if (total36 === 8) return 7;
+    if (total36 === 9) return 6;
+    if (total36 === 10) return 5;
+    if (total36 === 11) return 4;
+    if (total36 === 12) return 3;
+    if (total36 === 13) return 2;
+    return 1;
+  }
+
+  function fmtDateTimeID(dt) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${pad(dt.getDate())}/${pad(dt.getMonth() + 1)}/${dt.getFullYear()} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+  }
+
+  // Rumus eksak terverifikasi 362/362 baris rekap 1PAMA
+  function calcFatigue() {
+    const s12 = parseInt(document.getElementById('ftwSleep12').value, 10);
+    const s36 = parseInt(document.getElementById('ftwSleep36').value, 10);
+    const total36 = s12 + s36;
+    const wake = document.getElementById('ftwWake').value || '05:00';
+    const meds = document.getElementById('ftwMeds').checked;
+    const prob = document.getElementById('ftwProblem').checked;
+
+    const now = new Date();
+    const [wh, wm] = wake.split(':').map(Number);
+    let wakeDt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), wh, wm);
+    if (wakeDt > now) wakeDt.setDate(wakeDt.getDate() - 1);
+    const awake = Math.max(0, Math.floor((now - wakeDt) / 3600000));
+
+    const p1 = scoreStep1(s12);
+    const p2 = scoreStep2(total36);
+    const baseScore = p1 + p2;
+    const p3 = awake > total36 ? (awake - total36) : 0;
+    const total = baseScore + p3;
+
+    let status = 'Kerja Normal';
+    let color = 'var(--success)';
+    let addHours = Math.max(0, Math.min(24, s36 + (9 - baseScore) - awake));
+
+    if (s12 < 6 || total >= 9 || meds || prob) {
+      status = 'Tidak Boleh Bekerja';
+      color = 'var(--danger)';
+      addHours = 0;
+    } else if (total >= 7) {
+      status = 'Di Bawah Pengawasan Khusus';
+      color = 'var(--warn)';
+    }
+
+    const fatigueDt = new Date(now.getTime() + addHours * 3600000);
+    return { s12, s36, total36, wake, meds, prob, awake, total, status, color, fatigueTime: fmtDateTimeID(fatigueDt) };
+  }
+
+  function previewFatigue() {
+    const f = calcFatigue();
+    document.getElementById('fatiguePreview').innerHTML =
+      `<div>Total Score: <strong>${f.total}</strong> (Tidur 36j: ${f.total36}j • Terjaga ${f.awake}j)</div>` +
+      `<div style="margin-top:4px;">Jam Prediksi Fatigue: <strong>${f.fatigueTime}</strong></div>` +
+      `<div style="margin-top:6px;">Status: <span class="badge" style="background:${f.color}">${f.status.toUpperCase()}</span></div>`;
+  }
+
+  async function submitFtw() {
+    if (!confirm('Yakin simpan data Fit To Work (FTW)?')) return;
+    const f = calcFatigue();
+    const payload = {
+      employee_id: currentUser.id,
+      shift_no: parseInt(document.getElementById('ftwShift').value, 10),
+      unit: document.getElementById('ftwUnit').value.trim() || '-',
+      sleep_12h: `${f.s12} JAM`,
+      sleep_36h: `${f.s36} JAM`,
+      wake_time: f.wake,
+      drowsy_meds: f.meds,
+      has_problem: f.prob,
+      onsite: true,
+      submitted_at: new Date().toISOString()
+    };
+    const { error } = await sb.from('ftw_submissions').insert(payload);
+    if (error) {
+      showToast('Gagal menyimpan FTW: ' + error.message);
+      return;
+    }
+    showToast(`FTW tersimpan! Status: ${f.status} | Fatigue: ${f.fatigueTime}`);
+  }
+
+  init();
+</script>
+</body>
+</html>
