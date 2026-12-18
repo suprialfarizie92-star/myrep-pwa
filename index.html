@@ -599,7 +599,7 @@
     <div id="pageFtw" class="page-body hidden">
       <div class="card">
         <div style="display:flex;gap:12px;align-items:center;">
-          <img id="ftwPhoto" src="" style="width:66px;height:66px;border-radius:14px;object-fit:cover;background:#E2E8F0;border:2px solid var(--border);" onerror="this.style.visibility='hidden'" />
+          <img id="ftwPhoto" src="/logo.png" style="width:66px;height:66px;border-radius:14px;object-fit:cover;background:#E2E8F0;border:2px solid var(--border);" onerror="this.src='/logo.png'" />
           <div style="flex:1;">
             <div id="ftwEmpName" style="font-weight:800;font-size:15px;">-</div>
             <div id="ftwEmpNrp" style="font-size:12px;color:var(--muted);">-</div>
@@ -821,7 +821,7 @@
     <!-- ===== PAGE: PROFIL ===== -->
     <div id="pageProfil" class="page-body hidden">
       <div class="card" style="display:flex;align-items:center;gap:14px;">
-        <img id="profPhoto" src="" style="width:68px;height:68px;border-radius:18px;object-fit:cover;background:#E2E8F0;" onerror="this.style.visibility='hidden'" />
+        <img id="profPhoto" src="/logo.png" style="width:68px;height:68px;border-radius:18px;object-fit:cover;background:#E2E8F0;border:2px solid var(--border);" onerror="this.src='/logo.png'" />
         <div>
           <div id="profName" style="font-weight:800;font-size:17px;">-</div>
           <div id="profMeta" style="font-size:12.5px;color:var(--muted);margin-top:2px;">-</div>
@@ -831,12 +831,12 @@
 
       <div class="tile-grid-2" style="margin-bottom:12px;">
         <button class="btn-navy" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:12px;" onclick="showToast('Ganti kata sandi melalui Admin SHE/HRGA.')">🔒 Kata Sandi</button>
-        <button class="btn-outline-navy" style="padding:12px;" onclick="showToast('Device ID: ' + getDeviceId())">🪪 Data Saya</button>
+        <button class="btn-outline-navy" style="padding:12px;" onclick="openMyDataModal()">🪪 Data Saya &amp; QR</button>
       </div>
 
       <div class="section-title">Tampilan &amp; Pengingat</div>
       <div class="list-group">
-        <div class="list-row"><div class="list-row-left"><span style="font-size:20px;">🎨</span><div><div class="list-row-title">Tema Warna</div><div class="list-row-sub">Biru REP</div></div></div><span>›</span></div>
+        <button class="list-row" onclick="openThemePicker()"><div class="list-row-left"><span style="font-size:20px;">🎨</span><div><div class="list-row-title">Tema Warna</div><div id="themeLabel" class="list-row-sub">Biru REP</div></div></div><span>›</span></button>
         <div class="list-row">
           <div class="list-row-left"><span style="font-size:20px;">🌙</span><div><div class="list-row-title">Mode Gelap</div><div class="list-row-sub">Nyaman dipakai saat shift malam</div></div></div>
           <label class="switch"><input id="chkDark" type="checkbox" onchange="toggleDarkMode(this.checked)" /><span class="slider"></span></label>
@@ -889,14 +889,22 @@
   let currentPage = 'home';
 
   const LOCATIONS = [
-    { name: 'WORKSHOP REP', lat: 0.143165, lng: 117.488827, r: 200 },
-    { name: 'CS PANTHER 2', lat: 0.1450, lng: 117.4900, r: 200 },
-    { name: 'B0 EAST BLOCK', lat: 0.1480, lng: 117.4920, r: 250 },
-    { name: 'CRUSHER 3', lat: 0.1410, lng: 117.4860, r: 200 },
-    { name: 'CRUSHER 2', lat: 0.1400, lng: 117.4850, r: 200 },
-    { name: 'SIMPANG 2000', lat: 0.1380, lng: 117.4830, r: 200 },
-    { name: 'PIT 24', lat: 0.1500, lng: 117.4950, r: 300 },
-    { name: 'B0 WEST BLOCK', lat: 0.1470, lng: 117.4810, r: 250 }
+    { name: 'WORKSHOP REP', lat: 0.149563, lng: 117.284190, r: 200 },
+    { name: 'CS PANTHER 2', lat: 0.143102, lng: 117.365643, r: 200 },
+    { name: 'B0 EAST BLOCK', lat: 0.122235, lng: 117.366271, r: 250 },
+    { name: 'CRUSHER 3', lat: 0.119274, lng: 117.371705, r: 200 },
+    { name: 'CRUSHER 2', lat: 0.152541, lng: 117.302518, r: 200 },
+    { name: 'SIMPANG 2000', lat: 0.149963, lng: 117.302201, r: 320 },
+    { name: 'PIT 24', lat: 0.144695, lng: 117.297410, r: 300 },
+    { name: 'B0 WEST BLOCK', lat: 0.149255, lng: 117.286655, r: 250 },
+    { name: 'KM 15 (CORRIDOR)', lat: 0.119364, lng: 117.399314, r: 400, path: [
+      [0.110827, 117.401932], [0.112173, 117.401012], [0.112994, 117.399740],
+      [0.113970, 117.399424], [0.115574, 117.400379], [0.117570, 117.400497],
+      [0.119364, 117.399314], [0.120225, 117.397731], [0.121011, 117.396811],
+      [0.121467, 117.394894], [0.122934, 117.394035], [0.126681, 117.391082],
+      [0.125450, 117.386595], [0.125702, 117.384857], [0.125660, 117.384839],
+      [0.124252, 117.382007]
+    ] }
   ];
   let selectedLoc = LOCATIONS[0];
 
@@ -1090,12 +1098,20 @@
       <button class="btn-outline-navy" style="margin-top:12px;" onclick="closeModal()">Tutup</button>`);
   }
 
+  let geoLine = null;
   function selectLocation(i) {
     selectedLoc = LOCATIONS[i];
     document.getElementById('selectedLocName').textContent = selectedLoc.name;
     if (absenMap && geoCircle) {
-      geoCircle.setLatLng([selectedLoc.lat, selectedLoc.lng]).setRadius(selectedLoc.r);
-      absenMap.setView([selectedLoc.lat, selectedLoc.lng], 16);
+      if (geoLine) { absenMap.removeLayer(geoLine); geoLine = null; }
+      if (selectedLoc.path) {
+        geoLine = L.polyline(selectedLoc.path, { color:'#F59E0B', weight: 6, opacity: 0.75 }).addTo(absenMap);
+        absenMap.fitBounds(geoLine.getBounds(), { padding: [30, 30] });
+        geoCircle.setLatLng(selectedLoc.path[0]).setRadius(80);
+      } else {
+        geoCircle.setLatLng([selectedLoc.lat, selectedLoc.lng]).setRadius(selectedLoc.r);
+        absenMap.setView([selectedLoc.lat, selectedLoc.lng], 16);
+      }
     }
     closeModal();
   }
@@ -1131,7 +1147,6 @@
       captured_at: new Date().toISOString(),
       lat: lastCoords.latitude,
       lng: lastCoords.longitude,
-      accuracy_m: lastCoords.accuracy,
       device_credential_id: getDeviceId(),
       source: 'ios_pwa'
     });
@@ -1212,31 +1227,40 @@
     box.innerHTML = data.map(r => `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:12.5px;"><strong>${r.event_type.toUpperCase()}</strong><span>${new Date(r.captured_at).toLocaleString('id-ID')}</span></div>`).join('');
   }
 
-  // KONFIRMASI PENDAFTARAN PERANGKAT SAAT PERTAMA LOGIN
-  function checkFirstLoginDevice() {
+  // KONFIRMASI PENDAFTARAN PERANGKAT WAJIB SEBELUM MASUK MENU
+  function checkFirstLoginDevice(required = false) {
     const key = 'myrep_device_registered_' + (currentUser?.id || '');
     if (localStorage.getItem(key)) return;
     const ua = navigator.userAgent;
     const devLabel = ua.includes('iPhone') ? 'iPhone (Safari PWA)' : ua.includes('Android') ? 'Android (Chrome PWA)' : 'Web Browser';
+
+    const backdrop = document.getElementById('modalBackdrop');
+    if (required) backdrop.onclick = null;
+
     openModal(`
       <div class="modal-title">Konfirmasi Pendaftaran Perangkat</div>
       <div style="font-size:13.5px;line-height:1.5;color:var(--muted);margin-bottom:12px;">
-        Ini adalah login pertama Anda di perangkat ini. Apakah Anda ingin mendaftarkan perangkat berikut untuk akun <strong>${currentEmp?.employee_no || '-'}</strong>?
+        Perangkat ini belum terdaftar untuk akun <strong>${currentEmp?.employee_no || '-'}</strong>. Wajib daftarkan perangkat untuk melanjutkan ke menu utama.
       </div>
       <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:12.5px;margin-bottom:16px;">
         <div><strong>Jenis:</strong> ${devLabel}</div>
         <div style="margin-top:4px;word-break:break-all;"><strong>Device ID:</strong> ${getDeviceId()}</div>
       </div>
       <div style="display:flex;gap:10px;">
-        <button class="btn-outline-navy" onclick="closeModal()">Nanti</button>
+        <button class="btn-outline-navy" onclick="logout()">Batal / Keluar</button>
         <button class="btn-navy" onclick="confirmDeviceRegistration('${key}')">Ya, Daftarkan</button>
       </div>`);
   }
 
   function confirmDeviceRegistration(key) {
     localStorage.setItem(key, '1');
+    document.getElementById('modalBackdrop').onclick = function(e) {
+      if (e.target === this) closeModal();
+    };
     closeModal();
-    showToast('Perangkat berhasil didaftarkan untuk akun ini!');
+    showToast('Perangkat berhasil didaftarkan!');
+    document.getElementById('viewApp').classList.remove('hidden');
+    openPage('home');
   }
 
   // BIOMETRIK WEBAUTHN
@@ -1346,10 +1370,66 @@
   }
 
   function showApp() {
+    const key = 'myrep_device_registered_' + (currentUser?.id || '');
+    if (!localStorage.getItem(key)) {
+      document.getElementById('viewLogin').classList.add('hidden');
+      document.getElementById('viewApp').classList.add('hidden');
+      checkFirstLoginDevice(true);
+      return;
+    }
     document.getElementById('viewLogin').classList.add('hidden');
     document.getElementById('viewApp').classList.remove('hidden');
     openPage('home');
-    checkFirstLoginDevice();
+  }
+
+
+  // TEMA WARNA
+  const THEMES = {
+    rep: { label: 'Biru REP', navy: '#063F73', blue: '#0A7FD6' },
+    green: { label: 'Hijau K3', navy: '#065F46', blue: '#10B981' },
+    dark_navy: { label: 'Abu-Biru Gelap', navy: '#1E293B', blue: '#3B82F6' },
+    orange: { label: 'Oranye Tambang', navy: '#9A3412', blue: '#EA580C' }
+  };
+  function applyTheme(key) {
+    const t = THEMES[key] || THEMES.rep;
+    document.documentElement.style.setProperty('--navy', t.navy);
+    document.documentElement.style.setProperty('--blue', t.blue);
+    const lbl = document.getElementById('themeLabel');
+    if (lbl) lbl.textContent = t.label;
+    localStorage.setItem('myrep_theme', key);
+  }
+  function openThemePicker() {
+    openModal(`
+      <div class="modal-title">Pilih Tema Warna</div>
+      ${Object.entries(THEMES).map(([k, t]) => `
+        <div class="modal-list-item" style="display:flex;align-items:center;gap:12px;" onclick="applyTheme('${k}');closeModal();showToast('Tema diubah ke ${t.label}')">
+          <span style="width:22px;height:22px;border-radius:50%;background:${t.navy};display:inline-block;"></span>
+          <span>${t.label}</span>
+        </div>`).join('')}
+      <button class="btn-outline-navy" style="margin-top:12px;" onclick="closeModal()">Tutup</button>`);
+  }
+
+  // DATA SAYA & QR CODE KARYAWAN
+  function openMyDataModal() {
+    const nrp = currentEmp?.employee_no || '-';
+    const name = currentEmp?.full_name || '-';
+    const dept = currentEmp?.department || '-';
+    const role = (currentEmp?.role || 'EMPLOYEE').toUpperCase();
+    const qrData = encodeURIComponent(`REP|${nrp}|${name}`);
+    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${qrData}`;
+    openModal(`
+      <div class="modal-title" style="text-align:center;">Kartu &amp; QR Code Karyawan</div>
+      <div style="text-align:center;margin:12px 0;">
+        <img src="${qrUrl}" alt="QR Code" style="width:170px;height:170px;border-radius:12px;border:1px solid var(--border);padding:6px;background:#fff;" />
+      </div>
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:13px;line-height:1.6;">
+        <div><strong>NRP:</strong> ${nrp}</div>
+        <div><strong>Nama:</strong> ${name}</div>
+        <div><strong>Departemen:</strong> ${dept}</div>
+        <div><strong>Jabatan / Role:</strong> ${role}</div>
+        <div style="word-break:break-all;"><strong>Device ID:</strong> ${getDeviceId()}</div>
+      </div>
+      <button class="btn-navy" style="margin-top:14px;" onclick="closeModal()">Tutup</button>`);
   }
 
   function refreshAll() { loadProfile(); showToast('Data diperbarui.'); }
@@ -1357,6 +1437,7 @@
 
   async function init() {
     updateGreeting(); rotateQuote(); setInterval(rotateQuote, 5000);
+    const savedTheme = localStorage.getItem('myrep_theme'); if (savedTheme) applyTheme(savedTheme);
     if (localStorage.getItem('myrep_dark') === '1') {
       document.body.classList.add('dark');
       document.getElementById('chkDark').checked = true;
