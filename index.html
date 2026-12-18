@@ -180,8 +180,8 @@
     <div class="card" style="margin-top:24px;">
       <h2 style="margin:0 0 6px;font-size:20px;">Login My REP</h2>
       <p style="margin:0 0 18px;font-size:13px;color:var(--muted);">Versi Web Mobile (Uji Coba iPhone)</p>
-      <label for="loginEmail">Email / Akun</label>
-      <input id="loginEmail" type="email" placeholder="contoh: nama@domain.com" autocomplete="username" />
+      <label for="loginEmail">NRP / Email</label>
+      <input id="loginEmail" type="text" placeholder="contoh: RYEP0160" autocomplete="username" />
       <label for="loginPassword">Kata Sandi</label>
       <div class="pwd-wrap">
         <input id="loginPassword" type="password" placeholder="Masukkan kata sandi" autocomplete="current-password" />
@@ -363,11 +363,12 @@
   }
 
   async function doLogin() {
-    const email = document.getElementById('loginEmail').value.trim();
+    let email = document.getElementById('loginEmail').value.trim();
     const password = document.getElementById('loginPassword').value;
     const errEl = document.getElementById('loginErr');
     errEl.textContent = '';
-    if (!email || !password) { errEl.textContent = 'Isi email dan kata sandi.'; return; }
+    if (!email || !password) { errEl.textContent = 'Isi NRP / email dan kata sandi.'; return; }
+    if (!email.includes('@')) { email = email.toLowerCase() + '@login.rep.local'; }
 
     document.getElementById('btnDoLogin').disabled = true;
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
