@@ -574,7 +574,7 @@
       </div>
       <label class="remember-row">
         <input id="rememberMe" type="checkbox" checked />
-        <span>Simpan NRP &amp; kata sandi</span>
+        <span>Simpan NRP</span>
       </label>
       <button id="btnDoLogin" class="btn-navy" onclick="doLogin()">MASUK</button>
       <button id="btnBioLogin" type="button" class="btn-outline-navy" style="margin-top:10px;" onclick="doBiometricLogin()">
@@ -1805,7 +1805,8 @@
     const rawNrp = document.getElementById('loginEmail').value.trim();
     if (document.getElementById('rememberMe').checked) {
       localStorage.setItem('myrep_saved_nrp', rawNrp);
-      localStorage.setItem('myrep_saved_pwd', password);
+    } else {
+      localStorage.removeItem('myrep_saved_nrp');
     }
     currentUser = data.user;
     await loadProfile();
@@ -2262,6 +2263,7 @@
   async function logout() { await sb.auth.signOut(); location.reload(); }
 
   async function init() {
+    localStorage.removeItem('myrep_saved_pwd'); // hapus password yang pernah disimpan versi lama
     updateGreeting(); rotateQuote(); setInterval(rotateQuote, 5000);
     const savedTheme = localStorage.getItem('myrep_theme'); if (savedTheme) applyTheme(savedTheme);
     if (localStorage.getItem('myrep_dark') === '1') {
@@ -2272,9 +2274,7 @@
       document.getElementById('chkBio').checked = true;
     }
     const sn = localStorage.getItem('myrep_saved_nrp');
-    const sp = localStorage.getItem('myrep_saved_pwd');
     if (sn) document.getElementById('loginEmail').value = sn;
-    if (sp) document.getElementById('loginPassword').value = sp;
     const { data: { session } } = await sb.auth.getSession();
     if (session && session.user) {
       currentUser = session.user;
