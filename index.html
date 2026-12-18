@@ -1115,13 +1115,26 @@
     'Apakah mengalami keringat dingin ?'
   ];
 
+  // Kode HP = kode yang didaftarkan ke tabel `devices`, supaya absen bisa dicocokkan dengan HP yang disetujui admin.
   function getDeviceId() {
-    let id = localStorage.getItem('myrep_pwa_device_id');
-    if (!id) {
-      id = 'ios-pwa-' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
-      localStorage.setItem('myrep_pwa_device_id', id);
+    return localStorage.getItem('credential_id') || '';
+  }
+
+  // Periksa ulang status HP tepat sebelum absen (bisa saja dicabut admin saat aplikasi masih terbuka).
+  async function pastikanHpDisetujui() {
+    const cred = getDeviceId();
+    if (cred) {
+      const { data, error } = await sb.from('devices').select('status').eq('credential_id', cred).eq('employee_id', currentUser.id).maybeSingle();
+      if (error) { showToast('Status HP belum bisa diperiksa. Cek koneksi internet, lalu coba lagi.'); return false; }
+      if (data && data.status === 'approved') return true;
     }
-    return id;
+    showToast('HP ini belum disetujui Admin. Absen tidak tercatat.');
+    checkDeviceGate();
+    return false;
+  }
+
+  function pesanGagalAbsen(error) {
+    return error.code === '42501' ? 'ditolak server. Pastikan HP ini sudah disetujui Admin.' : error.message;
   }
 
   function showToast(msg) {
@@ -1381,6 +1394,7 @@
       showToast(`Di luar area ${selectedLoc.name}! Jarak Anda ${dist} m (maks ${maxR} m).`);
       return;
     }
+    if (!await pastikanHpDisetujui()) return;
 
     if (presenceMode === 'in') {
       window.pendingPresenceIn = {
@@ -1409,7 +1423,7 @@
       device_credential_id: getDeviceId(),
       client_time: new Date().toISOString()
     });
-    if (error) { showToast('Gagal absensi: ' + error.message); return; }
+    if (error) { showToast('Gagal absensi: ' + pesanGagalAbsen(error)); return; }
     showToast(`${label} berhasil tercatat! (jarak ${dist} m)`);
     document.getElementById('stAbsen').textContent = 'Sudah OUT';
     document.getElementById('shiftStatusDot').classList.add('ok');
@@ -1552,7 +1566,7 @@
       });
       window.pendingPresenceIn = null;
       if (errAbs) {
-        showToast(`FTW tersimpan, tapi Absen IN gagal: ${errAbs.message}`);
+        showToast(`FTW tersimpan, tapi Absen IN gagal: ${pesanGagalAbsen(errAbs)}`);
       } else {
         document.getElementById('stAbsen').textContent = 'Sudah IN';
         document.getElementById('shiftStatusDot').classList.add('ok');
