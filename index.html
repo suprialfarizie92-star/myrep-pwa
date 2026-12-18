@@ -436,7 +436,7 @@ const KALIMAT_HARIAN = [
   "Semangat berkarya dengan budaya kerja aman dan jujur."
 ];
 
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.3.1';
 const SUPABASE_URL = 'https://kjbsmftecmltintlcfgc.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtqYnNtZnRlY21sdGludGxjZmdjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0NTc1MTEsImV4cCI6MjExMDAzMzUxMX0.CRToeONIvpPRexrLezJnnE5ANwx2qeBmlA-E3QBR1No';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -744,7 +744,7 @@ const MENU = () => {
   const { primary: p, accent: a } = tema();
   return [
     ['Layanan Utama', [['Absensi', 'event_available_rounded', p, 'absensi'], ['FTW', 'fact_check_rounded', a, 'ftw'], ['P2H', 'build_circle_rounded', p, 'p2h'], ['SAP', 'health_and_safety_rounded', '#D92626', 'sap']]],
-    ['Operasional &amp; K3LH', [['Meeting', 'groups_rounded', p, 'meeting'], ['Transport', 'directions_bus_rounded', '#0284C7', 'transport'], ['Kebijakan K3LH', 'verified_user_rounded', '#15803D', 'k3lh'], ['Sosialisasi', 'draw_rounded', p, 'ttd'], ['Induksi', 'co_present_rounded', '#D97706', 'induksi'], ['Komitmen Karyawan', 'handshake_rounded', '#0F766E', 'pakta'], ['Bantuan', 'support_agent_rounded', p, 'bantuan'], ['Refresh K3', 'menu_book_rounded', '#4F46E5', 'ipeak']]],
+    ['Operasional &amp; K3LH', [['Meeting', 'groups_rounded', p, 'meeting'], ['Transport', 'directions_bus_rounded', '#0284C7', 'transport'], ['Kebijakan K3LH', 'verified_user_rounded', '#15803D', 'k3lh'], ['Sosialisasi', 'draw_rounded', p, 'ttd'], ['Induksi', 'co_present_rounded', '#D97706', 'induksi'], ['Komitmen Karyawan', 'handshake_rounded', '#0F766E', 'pakta'], ['Bantuan', 'support_agent_rounded', p, 'bantuan'], ['Refresh K3LH', 'menu_book_rounded', '#4F46E5', 'ipeak']]],
     ...(pengawas ? [['Pengawas', [['Peringatan', 'notifications_active_outlined', '#D92626', 'peringatan']]]] : []),
     ['Info Pribadi', [['ATR Pribadi', 'access_time_filled_rounded', p, 'atr'], ['Kesehatan', 'medical_information_rounded', a, 'kesehatan', 'baru']]]
   ];
@@ -1544,7 +1544,7 @@ HAL.bantuan = {
 };
 HAL.ipeak = {
   buka(el, s) {
-    el.innerHTML = bilah({ judul: 'Refresh K3', warna: 'ungu' }) + `<div class="page"><div class="card" style="background:#5B67CA;color:#fff;padding:16px;font-size:17px;font-weight:700;margin-bottom:16px">Halo, ${esc(nama())}!<br />Mau belajar apa hari ini?</div><div data-l>${PUTAR}</div></div>`;
+    el.innerHTML = bilah({ judul: 'Refresh K3LH', warna: 'ungu' }) + `<div class="page"><div class="card" style="background:#5B67CA;color:#fff;padding:16px;font-size:17px;font-weight:700;margin-bottom:16px">Halo, ${esc(nama())}!<br />Mau belajar apa hari ini?</div><div data-l>${PUTAR}</div></div>`;
     this.muat(s);
   },
   lanjut(s) { this.muat(s); },
@@ -1563,7 +1563,7 @@ HAL.ipeakMateri = {
   async buka(el, s) {
     const { m } = s.params, aman = /^https?:\/\//i.test(m.url || '');
     s.jawab = {};
-    el.innerHTML = bilah({ judul: 'Materi Refresh K3', warna: 'ungu' }) + `<div class="page"><div class="card pad"><b style="font-size:17px">${esc(m.title)}</b>${m.description ? `<div style="white-space:pre-line;margin-top:8px;font-size:14px">${esc(m.description)}</div>` : ''}${aman ? `<a class="btn b2" style="margin-top:14px;text-decoration:none" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${ic('link')}Buka Materi</a>` : ''}</div><div data-l>${PUTAR}</div></div>`;
+    el.innerHTML = bilah({ judul: 'Materi Refresh K3LH', warna: 'ungu' }) + `<div class="page"><div class="card pad"><b style="font-size:17px">${esc(m.title)}</b>${m.description ? `<div style="white-space:pre-line;margin-top:8px;font-size:14px">${esc(m.description)}</div>` : ''}${aman ? `<a class="btn b2" style="margin-top:14px;text-decoration:none" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${ic('link')}Buka Materi</a>` : ''}</div><div data-l>${PUTAR}</div></div>`;
     const { data, error } = await sb.rpc('ipeak_soal', { p_material: m.id }), l = el.querySelector('[data-l]');
     if (error) { l.innerHTML = tengah('Gagal memuat soal. Cek koneksi internet.'); return; }
     l.innerHTML = (data.length ? `<div class="h">Kuis (nilai lulus ${m.pass_score}%)</div>` : '') + data.map((q, i) => `<div class="card pad"><b style="font-size:14px">${i + 1}. ${esc(q.question)}</b>${q.options.map((o, n) => `<label class="radio"><input type="radio" name="q${i}" data-q="${esc(q.id)}" value="${n}" />${esc(o)}</label>`).join('')}</div>`).join('') + `<button type="button" class="btn" data-kirim>${data.length ? 'KIRIM JAWABAN' : 'TANDAI SELESAI'}</button>`;
