@@ -12,6 +12,7 @@
   <link rel="icon" type="image/png" href="/logo.png" />
   <title>My REP - Mobile</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/@simplewebauthn/browser@10.0.0/dist/bundle/index.umd.min.js"></script>
   <style>
     :root {
       --primary: #0A84E3;
@@ -166,11 +167,224 @@
       max-width: 90%;
       text-align: center;
     }
+
+    
+    .login-screen {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: #F4F7FA;
+      position: relative;
+      overflow-x: hidden;
+    }
+    .login-hero {
+      background: linear-gradient(155deg, #043B6E 0%, #095C9E 55%, #0D73C7 100%);
+      padding: calc(env(safe-area-inset-top) + 18px) 20px 64px;
+      text-align: center;
+      color: #FFFFFF;
+      border-bottom-left-radius: 28px;
+      border-bottom-right-radius: 28px;
+      position: relative;
+      overflow: hidden;
+    }
+    .login-hero::before {
+      content: "";
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      top: -60px;
+      right: -60px;
+    }
+    .login-hero::after {
+      content: "";
+      position: absolute;
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.08);
+      bottom: -30px;
+      left: -40px;
+    }
+    .login-version {
+      position: absolute;
+      top: calc(env(safe-area-inset-top) + 14px);
+      right: 16px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.92);
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.32);
+      padding: 4px 12px;
+      border-radius: 999px;
+      z-index: 2;
+    }
+    .login-logo-wrap {
+      width: 116px;
+      height: 116px;
+      margin: 26px auto 16px;
+      background: #FFFFFF;
+      border-radius: 26px;
+      padding: 10px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 2;
+    }
+    .login-logo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .login-hero h2 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      position: relative;
+      z-index: 2;
+    }
+    .login-site-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.32);
+      color: #FFFFFF;
+      position: relative;
+      z-index: 2;
+    }
+    .login-card {
+      background: #FFFFFF;
+      border-radius: 22px;
+      padding: 26px 20px 22px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+      max-width: 420px;
+      width: calc(100% - 32px);
+      margin: -38px auto 0;
+      position: relative;
+      z-index: 3;
+    }
+    .login-greet {
+      text-align: center;
+      color: #064073;
+      font-size: 20px;
+      font-weight: 800;
+      margin: 0 0 6px;
+    }
+    .login-sub {
+      text-align: center;
+      color: #64748B;
+      font-size: 12.5px;
+      line-height: 1.4;
+      margin: 0 0 22px;
+      min-height: 35px;
+    }
+    .input-group {
+      position: relative;
+      margin-bottom: 14px;
+    }
+    .input-group .inp-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #0A4D86;
+      display: flex;
+      align-items: center;
+      pointer-events: none;
+    }
+    .input-group input {
+      margin-bottom: 0;
+      padding: 14px 44px 14px 44px;
+      background: #F8FAFC;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 12px;
+      font-size: 14.5px;
+      color: #0F172A;
+    }
+    .input-group input:focus {
+      background: #FFFFFF;
+      border-color: #095C9E;
+    }
+    .input-group .pwd-eye {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: #64748B;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      padding: 4px;
+    }
+    .remember-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 4px 0 20px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #1E293B;
+      cursor: pointer;
+    }
+    .remember-row input[type="checkbox"] {
+      width: 19px;
+      height: 19px;
+      margin: 0;
+      accent-color: #064073;
+      cursor: pointer;
+    }
+    .btn-login-navy {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: #064073;
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+    }
+    .btn-login-navy:active { background: #042E54; }
+    .btn-login-navy:disabled { opacity: 0.65; }
+    .login-help {
+      display: block;
+      text-align: center;
+      margin-top: 18px;
+      color: #095C9E;
+      font-size: 13px;
+      font-weight: 600;
+      background: none;
+      border: none;
+      width: 100%;
+      cursor: pointer;
+    }
+    .login-footer {
+      text-align: center;
+      margin: auto 0 22px;
+      padding-top: 22px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748B;
+      line-height: 1.5;
+    }
   </style>
 </head>
 <body>
 
-  <div class="header">
+  <div id="topHeader" class="header hidden">
     <h1 id="headerTitle">My REP</h1>
     <button id="btnLogout" class="hidden" onclick="logout()" style="background:rgba(255,255,255,0.2);color:#fff;border:none;padding:6px 12px;border-radius:8px;font-weight:600;font-size:12px;">Keluar</button>
   </div>
@@ -178,19 +392,57 @@
   <div id="toast" class="toast hidden"></div>
 
   <!-- LOGIN VIEW -->
-  <div id="viewLogin" class="container">
-    <div class="card" style="margin-top:24px;">
-      <h2 style="margin:0 0 6px;font-size:20px;">Login My REP</h2>
-      <p style="margin:0 0 18px;font-size:13px;color:var(--muted);">Versi Web Mobile (Uji Coba iPhone)</p>
-      <label for="loginEmail">NRP / Email</label>
-      <input id="loginEmail" type="text" placeholder="contoh: RYEP0160" autocomplete="username" />
-      <label for="loginPassword">Kata Sandi</label>
-      <div class="pwd-wrap">
-        <input id="loginPassword" type="password" placeholder="Masukkan kata sandi" autocomplete="current-password" />
-        <button type="button" class="pwd-toggle" onclick="togglePwd('loginPassword', this)">Lihat</button>
+  <div id="viewLogin" class="login-screen">
+    <div class="login-hero">
+      <div class="login-version">v1.0.0</div>
+      <div class="login-logo-wrap">
+        <img src="/logo.png" alt="PT. REP" onerror="this.style.display='none'" />
       </div>
-      <button id="btnDoLogin" class="btn btn-primary" onclick="doLogin()">Masuk</button>
-      <div id="loginErr" style="color:var(--danger);font-size:13px;margin-top:10px;"></div>
+      <h2>PT. RYAN EKA PRATAMA</h2>
+      <div class="login-site-pill">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 010-5 2.5 2.5 0 010 5z"/></svg>
+        Site PAMA - IMM
+      </div>
+    </div>
+
+    <div class="login-card">
+      <h3 id="loginGreeting" class="login-greet">Selamat Pagi!</h3>
+      <p id="loginQuote" class="login-sub">Utamakan keselamatan, karena keluarga menanti di rumah.</p>
+
+      <div class="input-group">
+        <span class="inp-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2"/><path d="M15 10h3M15 14h3M12 5V3"/></svg>
+        </span>
+        <input id="loginEmail" type="text" placeholder="NRP / NIK" autocomplete="username" />
+      </div>
+
+      <div class="input-group">
+        <span class="inp-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+        </span>
+        <input id="loginPassword" type="password" placeholder="Kata Sandi" autocomplete="current-password" />
+        <button type="button" class="pwd-eye" onclick="togglePwdIcon('loginPassword', this)" aria-label="Lihat Kata Sandi">
+          <svg id="eyeSvg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0112 20C7 20 2.73 16.11 1 12a18.45 18.45 0 015.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c5 0 9.27 3.89 11 8a18.5 18.5 0 01-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        </button>
+      </div>
+
+      <label class="remember-row">
+        <input id="rememberMe" type="checkbox" checked />
+        <span>Simpan NRP &amp; kata sandi</span>
+      </label>
+
+      <button id="btnDoLogin" class="btn-login-navy" onclick="doLogin()">MASUK</button>
+      <button id="btnBioLogin" type="button" class="btn-login-navy" style="margin-top:10px;background:#FFFFFF;color:#064073;border:1.5px solid #064073;display:flex;align-items:center;justify-content:center;gap:8px;" onclick="doBiometricLogin()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>
+        Masuk dengan Face ID / Sidik Jari
+      </button>
+      <div id="loginErr" style="color:var(--danger);font-size:13px;margin-top:10px;text-align:center;"></div>
+      <button type="button" class="login-help" onclick="alert('Hubungi Admin SHE / HRGA PT. REP Site PAMA - IMM untuk reset kata sandi atau bantuan login.')">Lupa kata sandi / butuh bantuan?</button>
+    </div>
+
+    <div class="login-footer">
+      PT. RYAN EKA PRATAMA<br/>
+      Site PAMA - IMM
     </div>
   </div>
 
@@ -289,7 +541,8 @@
         <h3 style="margin:0 0 10px;font-size:16px;">Informasi Perangkat (iPhone PWA)</h3>
         <div class="status-box" style="margin-top:0;">
           <div><strong>Device ID:</strong> <span id="deviceIdText">-</span></div>
-          <div style="margin-top:6px;font-size:12px;color:var(--muted);">
+          <button type="button" class="btn btn-primary" style="margin-top:12px;" onclick="registerBiometric()">Aktifkan Login Face ID / Sidik Jari</button>
+          <div style="margin-top:10px;font-size:12px;color:var(--muted);">
             Untuk pengalaman seperti aplikasi asli di iPhone: tekan tombol <strong>Share</strong> di Safari → pilih <strong>Add to Home Screen</strong>.
           </div>
         </div>
@@ -346,7 +599,52 @@
     if (tab === 'ftw') previewFatigue();
   }
 
+
+  function updateGreeting() {
+    const h = new Date().getHours();
+    let greet = 'Selamat Malam!';
+    if (h >= 4 && h < 11) greet = 'Selamat Pagi!';
+    else if (h >= 11 && h < 15) greet = 'Selamat Siang!';
+    else if (h >= 15 && h < 18) greet = 'Selamat Sore!';
+    const gEl = document.getElementById('loginGreeting');
+    if (gEl) gEl.textContent = greet;
+  }
+
+  const safetyQuotes = [
+    'Utamakan keselamatan, karena keluarga menanti di rumah.',
+    'Bekerja selamat hari ini adalah awal esok yang lebih baik.',
+    'Tidak ada pekerjaan yang lebih penting daripada keselamatan Anda.',
+    'Cek kondisi unit dan tubuh Anda sebelum mulai bekerja.',
+    'Safety is my life — patuhi SOP dan gunakan APD lengkap.'
+  ];
+  let quoteIdx = Math.floor(Math.random() * safetyQuotes.length);
+  function rotateQuote() {
+    const qEl = document.getElementById('loginQuote');
+    if (qEl) {
+      qEl.textContent = safetyQuotes[quoteIdx % safetyQuotes.length];
+      quoteIdx++;
+    }
+  }
+
+  function togglePwdIcon(id, btn) {
+    const inp = document.getElementById(id);
+    if (inp.type === 'password') {
+      inp.type = 'text';
+      btn.innerHTML = '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+    } else {
+      inp.type = 'password';
+      btn.innerHTML = '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0112 20C7 20 2.73 16.11 1 12a18.45 18.45 0 015.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c5 0 9.27 3.89 11 8a18.5 18.5 0 01-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+    }
+  }
+
   async function init() {
+    updateGreeting();
+    rotateQuote();
+    setInterval(rotateQuote, 5000);
+    const savedNrp = localStorage.getItem('myrep_saved_nrp');
+    const savedPwd = localStorage.getItem('myrep_saved_pwd');
+    if (savedNrp) document.getElementById('loginEmail').value = savedNrp;
+    if (savedPwd) document.getElementById('loginPassword').value = savedPwd;
     document.getElementById('deviceIdText').textContent = getDeviceId();
     const { data: { session } } = await sb.auth.getSession();
     if (session && session.user) {
@@ -358,10 +656,103 @@
 
   function showApp() {
     document.getElementById('viewLogin').classList.add('hidden');
+    document.getElementById('topHeader').classList.remove('hidden');
     document.getElementById('viewApp').classList.remove('hidden');
     document.getElementById('bottomNav').classList.remove('hidden');
     document.getElementById('btnLogout').classList.remove('hidden');
     refreshGPS();
+  }
+
+
+  async function registerBiometric() {
+    if (!window.SimpleWebAuthnBrowser) {
+      showToast('Library biometrik belum siap, coba muat ulang halaman.');
+      return;
+    }
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) {
+        showToast('Silakan login ulang terlebih dahulu.');
+        return;
+      }
+      const headers = {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + session.access_token
+      };
+      const optRes = await fetch(SUPABASE_URL + '/functions/v1/webauthn-register', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ action: 'options' })
+      });
+      const options = await optRes.json();
+      if (!optRes.ok) throw new Error(options.error || 'Gagal membuat challenge pendaftaran.');
+
+      const credential = await SimpleWebAuthnBrowser.startRegistration(options);
+      const devName = navigator.userAgent.includes('iPhone') ? 'iPhone Safari PWA' : 'Android / Web PWA';
+
+      const verRes = await fetch(SUPABASE_URL + '/functions/v1/webauthn-register', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ action: 'verify', credential, device_name: devName })
+      });
+      const verData = await verRes.json();
+      if (!verRes.ok || !verData.verified) throw new Error(verData.error || 'Verifikasi biometrik gagal.');
+
+      localStorage.setItem('myrep_saved_nrp', (currentEmp?.employee_no || '').trim());
+      showToast('Face ID / Sidik Jari berhasil diaktifkan pada perangkat ini!');
+    } catch (err) {
+      showToast('Gagal aktifkan biometrik: ' + (err.message || err));
+    }
+  }
+
+  async function doBiometricLogin() {
+    const errEl = document.getElementById('loginErr');
+    errEl.textContent = '';
+    const nrp = document.getElementById('loginEmail').value.trim() || localStorage.getItem('myrep_saved_nrp') || '';
+    if (!nrp) {
+      errEl.textContent = 'Ketik NRP terlebih dahulu sebelum masuk dengan biometrik.';
+      return;
+    }
+    if (!window.SimpleWebAuthnBrowser) {
+      errEl.textContent = 'Library biometrik belum termuat, muat ulang halaman.';
+      return;
+    }
+    const btn = document.getElementById('btnBioLogin');
+    btn.disabled = true;
+    try {
+      const optRes = await fetch(SUPABASE_URL + '/functions/v1/webauthn-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'options', nrp })
+      });
+      const options = await optRes.json();
+      if (!optRes.ok) throw new Error(options.error || 'Biometrik belum terdaftar untuk NRP ini.');
+
+      const credential = await SimpleWebAuthnBrowser.startAuthentication(options);
+      const verRes = await fetch(SUPABASE_URL + '/functions/v1/webauthn-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify', credential })
+      });
+      const verData = await verRes.json();
+      if (!verRes.ok || !verData.verified) throw new Error(verData.error || 'Verifikasi biometrik gagal.');
+
+      const { data: authData, error: authErr } = await sb.auth.verifyOtp({
+        email: verData.email,
+        token_hash: verData.token_hash,
+        type: 'magiclink'
+      });
+      if (authErr) throw authErr;
+
+      localStorage.setItem('myrep_saved_nrp', nrp);
+      currentUser = authData.user;
+      await loadProfile();
+      showApp();
+    } catch (err) {
+      errEl.textContent = err.message || 'Gagal masuk dengan biometrik.';
+    } finally {
+      btn.disabled = false;
+    }
   }
 
   async function doLogin() {
@@ -379,6 +770,14 @@
     if (error) {
       errEl.textContent = error.message;
       return;
+    }
+    const rawNrp = document.getElementById('loginEmail').value.trim();
+    if (document.getElementById('rememberMe').checked) {
+      localStorage.setItem('myrep_saved_nrp', rawNrp);
+      localStorage.setItem('myrep_saved_pwd', password);
+    } else {
+      localStorage.removeItem('myrep_saved_nrp');
+      localStorage.removeItem('myrep_saved_pwd');
     }
     currentUser = data.user;
     await loadProfile();
