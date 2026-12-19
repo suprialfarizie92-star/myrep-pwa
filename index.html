@@ -262,7 +262,14 @@
     .stat > div { border-radius: 10px; padding: 10px 4px; font-size: 12px; font-weight: 600; }
     .stat b { display: block; font-size: 20px; }
     .foto { display: block; max-width: 100%; height: 160px; object-fit: cover; border-radius: 8px; margin: 8px 0 12px; }
-  </style>
+    .kal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+  .kal small { color: var(--muted); font-size: 11px; }
+  .kal span { border-radius: 8px; padding: 5px 0; font-size: 12px; min-height: 40px; background: rgba(128,128,128,.12); }
+  .kal span b { display: block; font-size: 11px; font-weight: 800; }
+  .kal .kini { outline: 2px solid #D92626; }
+  #nav [data-tab] { position: relative; }
+  #nav .baru::after { content: ''; position: absolute; top: 8px; left: calc(50% + 6px); width: 9px; height: 9px; border-radius: 50%; background: #E53935; }
+</style>
 </head>
 <body>
   <div id="toast" class="toast hidden" role="status"></div>
@@ -436,7 +443,7 @@ const KALIMAT_HARIAN = [
   "Semangat berkarya dengan budaya kerja aman dan jujur."
 ];
 
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 const SUPABASE_URL = 'https://kjbsmftecmltintlcfgc.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtqYnNtZnRlY21sdGludGxjZmdjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0NTc1MTEsImV4cCI6MjExMDAzMzUxMX0.CRToeONIvpPRexrLezJnnE5ANwx2qeBmlA-E3QBR1No';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -564,6 +571,12 @@ addEventListener('popstate', e => {
 });
 
 const NAV_IKON = { home: ['home_outlined', 'home'], atr: ['checklist_outlined', 'checklist'], info: ['notifications_none', 'notifications'], profil: ['person_outline', 'person'] };
+/** Titik merah di tab Info bila ada notifikasi yang belum dibaca. */
+async function hitungNotif() {
+  if (!currentUser) return;
+  const { data, error } = await sb.from('myrep_notifikasi').select('id').eq('employee_id', currentUser.id).is('dibaca_at', null).limit(50);
+  if (!error) document.querySelector('#nav [data-tab=info]').classList.toggle('baru', data.length > 0);
+}
 function bukaTab(nm) {
   TAB[tabAktif].y = scrollY;
   tabAktif = nm;
@@ -584,8 +597,8 @@ function mulaiAplikasi() {
     t.el = document.createElement('section'); t.el.className = 'tab hidden';
     $('tabs').append(t.el); t.buka(t.el);
   }
-  if (!tumpuk.length) bukaTab('home');
-  kirimAntrean();
+  if (!tumpuk.length) bukaTab(/[?&]info\b/.test(location.search) ? 'info' : 'home');
+  kirimAntrean(); segarkanNotifWeb();
 }
 
 // ==================== ANTREAN TANPA SINYAL ====================
@@ -702,6 +715,26 @@ function pilihFoto() {
 // Hanya terima data gambar, supaya isi kolom foto tidak bisa dipakai menyisipkan skrip.
 const srcFoto = s => /^data:image\/(jpeg|jpg|png|webp);base64,[\w+/=\s]+$/.test(s || '') ? s : /^[\w+/=\s]{100,}$/.test(s || '') ? 'data:image/jpeg;base64,' + s : '';
 
+/** Tombol lampiran foto di dalam `el` ([data-foto] dan [data-prev]). Mengembalikan fungsi pembaca foto yang dipilih. */
+function isianFoto(el, label) {
+  let foto = null;
+  const gambar = () => {
+    el.querySelector('[data-foto]').innerHTML = ic('photo_camera_outlined') + (foto ? 'Ganti ' : 'Lampirkan ') + label;
+    el.querySelector('[data-prev]').innerHTML = foto ? `<img class="foto" src="${srcFoto(foto)}" alt="${label}" />` : '';
+  };
+  on(el, '[data-foto]', 'click', async () => { try { foto = await pilihFoto() || foto; gambar(); } catch (e) { showToast('Gagal memilih foto: ' + e.message); } });
+  gambar();
+  return () => foto;
+}
+const TOMBOL_FOTO = '<button type="button" class="btn garis" data-foto></button><div data-prev></div>';
+/** Foto di riwayat baru diambil saat tombolnya ditekan. Tombol: [data-lihat="<id>"]. */
+const tombolLihat = r => r.ada_foto ? `<button type="button" class="tbtn" style="margin:0 14px 10px;color:var(--tint);font-weight:700" data-lihat="${esc(r.id)}">Lihat foto</button>` : '';
+const pasangLihat = (el, tabel) => on(el, '[data-lihat]', 'click', async b => {
+  const { data } = await sb.from(tabel).select('photo').eq('id', b.dataset.lihat).maybeSingle(), g = srcFoto(data?.photo);
+  if (!g) return showToast('Foto gagal dimuat. Cek koneksi internet.');
+  dialog({ judul: 'Foto Kerusakan', isi: `<img class="foto" src="${g}" alt="Foto kerusakan" />`, aksi: [{ t: 'Tutup' }] });
+});
+
 // ==================== RUMUS FATIGUE 1PAMA (362/362 baris cocok) ====================
 const jamTidur = s => { s = String(s || '').toUpperCase(); if (s.includes('KR 1')) return 1; if (s.includes('LBH 9')) return 9; return parseInt(s.match(/\d+/)?.[0] ?? '6', 10); };
 const skor1 = s => s <= 1 ? 20 : ({ 2: 16, 3: 12, 4: 8, 5: 6, 6: 3 }[s] ?? 0);
@@ -746,7 +779,7 @@ const MENU = () => {
     ['Layanan Utama', [['Absensi', 'event_available_rounded', p, 'absensi'], ['FTW', 'fact_check_rounded', a, 'ftw'], ['P2H', 'build_circle_rounded', p, 'p2h'], ['SAP', 'health_and_safety_rounded', '#D92626', 'sap']]],
     ['Operasional &amp; K3LH', [['Meeting', 'groups_rounded', p, 'meeting'], ['Transport', 'directions_bus_rounded', '#0284C7', 'transport'], ['Kebijakan K3LH', 'verified_user_rounded', '#15803D', 'k3lh'], ['Sosialisasi', 'draw_rounded', p, 'ttd'], ['Induksi', 'co_present_rounded', '#D97706', 'induksi'], ['Komitmen Karyawan', 'handshake_rounded', '#0F766E', 'pakta'], ['Bantuan', 'support_agent_rounded', p, 'bantuan'], ['Refresh K3LH', 'menu_book_rounded', '#4F46E5', 'ipeak']]],
     ...(pengawas ? [['Pengawas', [['Peringatan', 'notifications_active_outlined', '#D92626', 'peringatan']]]] : []),
-    ['Info Pribadi', [['ATR Pribadi', 'access_time_filled_rounded', p, 'atr'], ['Kesehatan', 'medical_information_rounded', a, 'kesehatan', 'baru']]]
+    ['Info Pribadi', [['ATR Pribadi', 'access_time_filled_rounded', p, 'atr'], ['Jadwal Kerja', 'calendar_month', '#0284C7', 'jadwal'], ['Kesehatan', 'medical_information_rounded', a, 'kesehatan', 'baru']]]
   ];
 };
 TAB.home = {
@@ -759,7 +792,7 @@ TAB.home = {
     on(el, '.cari input', 'input', () => this.menu());
     this.gambar(); this.menu(); this.antrean();
   },
-  lanjut() { this.gambar(); this.menu(); this.status(); this.info(); },
+  lanjut() { this.gambar(); this.menu(); this.status(); this.info(); hitungNotif(); },
   gambar() {
     this.el.querySelector('[data-bar]').outerHTML = `<div data-bar style="display:contents">${bilah({ judul: esc(nama()), sub: `${esc(nrp())} • ${esc(dept())}`, kembali: false, aksi: tombolBar('refresh_rounded', 'Muat Ulang', 'onclick="TAB.home.muatUlang()"') + tombolBar('logout_rounded', 'Keluar', 'onclick="logout()"') })}</div>`;
     const kls = v => v === 'Belum' ? '' : v === 'TIDAK FIT' ? 'awas' : 'ok';
@@ -787,7 +820,7 @@ TAB.home = {
     if (!p.error) this.st.p2h = p.data.length ? 'Sudah' : 'Belum';
     this.gambar();
   },
-  async muatUlang() { await Promise.all([loadProfile(), kirimAntrean()]); await Promise.all([this.status(), this.info()]); showToast('Data diperbarui.'); },
+  async muatUlang() { await Promise.all([loadProfile(), kirimAntrean()]); await Promise.all([this.status(), this.info(), hitungNotif()]); showToast('Data diperbarui.'); },
   // Pengingat masa berlaku (SIMPER, MCU, lisensi) dan peringatan untuk pengawas.
   async info() {
     const [r, p] = await Promise.all([sb.rpc('pengingat_saya'), pengawas ? sb.from('myrep_alerts').select('id, tingkat').neq('status', 'SELESAI') : { data: [] }]);
@@ -809,10 +842,15 @@ const dariServer = rows => (rows || []).filter(r => r.status !== 'rejected').map
 TAB.info = {
   buka(el) { el.innerHTML = bilah({ judul: 'Info &amp; Pengumuman', kembali: false }) + `<div class="page">${PUTAR}</div>`; },
   async lanjut() {
-    const { data, error } = await sb.from('meetings').select('title, organizer, start_time').order('created_at', { ascending: false }).limit(10);
-    this.el.querySelector('.page').innerHTML = error ? tengah('Gagal memuat info. Cek koneksi internet.')
-      : data.length ? data.map(m => `<div class="card">${lt({ ikon: 'campaign', warna: '#0A84E3', kls: 'tebal', judul: esc(m.title), sub: `${esc(m.organizer)} • ${waktu(m.start_time)}` })}</div>`).join('')
-        : tengah('Belum ada pengumuman atau jadwal meeting terbaru.');
+    const [n, m] = await Promise.all([
+      sb.from('myrep_notifikasi').select('id, judul, isi, dibaca_at, created_at').eq('employee_id', currentUser.id).order('created_at', { ascending: false }).limit(50),
+      sb.from('meetings').select('title, organizer, start_time').order('created_at', { ascending: false }).limit(10)]);
+    const belum = (n.data || []).filter(x => !x.dibaca_at).map(x => x.id);
+    this.el.querySelector('.page').innerHTML = n.error && m.error ? tengah('Gagal memuat info. Cek koneksi internet.')
+      : `<div class="h" style="margin-top:0">Notifikasi</div>${(n.data || []).map(x => `<div class="card">${lt({ ikon: x.dibaca_at ? 'notifications_none' : 'notifications', warna: x.dibaca_at ? '#9E9E9E' : '#D92626', kls: x.dibaca_at ? '' : 'tebal', judul: esc(x.judul), sub: `${x.isi ? esc(x.isi) + '\n' : ''}${waktu(x.created_at)}` })}</div>`).join('') || tengah(n.error ? 'Notifikasi gagal dimuat.' : 'Belum ada notifikasi.')}
+      <div class="h">Meeting &amp; Pengumuman</div>${(m.data || []).map(x => `<div class="card">${lt({ ikon: 'campaign', warna: '#0A84E3', kls: 'tebal', judul: esc(x.title), sub: `${esc(x.organizer)} • ${waktu(x.start_time)}` })}</div>`).join('') || tengah(m.error ? 'Meeting gagal dimuat.' : 'Belum ada pengumuman atau jadwal meeting terbaru.')}`;
+    if (belum.length) await sb.from('myrep_notifikasi').update({ dibaca_at: new Date().toISOString() }).in('id', belum);
+    hitungNotif();
   }
 };
 
@@ -1227,9 +1265,10 @@ HAL.p2hPeriksa = {
   buka(el, s) {
     const { u, data } = s.params, items = P2H_ITEMS[P2H_UNITS[u][3]], jwb = {};
     el.innerHTML = bilah({ judul: `${esc(data.unit_type)} - ${esc(data.unit_code)}`, warna: 'b2', aksi: '<button type="button" class="tbtn" data-semua>Semua Baik</button>' })
-      + `<div class="page" style="padding:10px">${items.map((t, i) => `<div class="card periksa" data-i="${i}" style="margin-bottom:8px"><span>${esc(t)}</span><button type="button" data-v="1">BAIK</button><button type="button" data-v="0">TIDAK BAIK</button></div>`).join('')}</div>
+      + `<div class="page" style="padding:10px">${items.map((t, i) => `<div class="card periksa" data-i="${i}" style="margin-bottom:8px"><span>${esc(t)}</span><button type="button" data-v="1">BAIK</button><button type="button" data-v="0">TIDAK BAIK</button></div>`).join('')}<div data-kotak class="card pad hidden"><div style="margin-bottom:10px">Ada temuan TIDAK BAIK. Lampirkan foto kerusakannya bila memungkinkan.</div>${TOMBOL_FOTO}</div></div>
       <div class="foot"><button type="button" class="btn b2">FINISH</button></div>`;
-    const gambar = () => el.querySelectorAll('.periksa').forEach(k => { const v = jwb[k.dataset.i], [a, b] = k.querySelectorAll('button'); a.classList.toggle('baik', v === true); b.classList.toggle('buruk', v === false); });
+    const foto = isianFoto(el, 'Foto Kerusakan');
+    const gambar = () => { el.querySelector('[data-kotak]').classList.toggle('hidden', !Object.values(jwb).includes(false)); el.querySelectorAll('.periksa').forEach(k => { const v = jwb[k.dataset.i], [a, b] = k.querySelectorAll('button'); a.classList.toggle('baik', v === true); b.classList.toggle('buruk', v === false); }); };
     on(el, '.periksa button', 'click', b => { jwb[b.parentNode.dataset.i] = b.dataset.v === '1'; gambar(); });
     on(el, '[data-semua]', 'click', () => { items.forEach((_, i) => { jwb[i] = true; }); gambar(); });
     on(el, '.foot .btn', 'click', async b => {
@@ -1238,7 +1277,7 @@ HAL.p2hPeriksa = {
       b.disabled = true; b.textContent = 'MENYIMPAN...';
       const buruk = items.filter((_, i) => !jwb[i]);
       try {
-        const ok = await kirimAtauAntre('p2h_reports', { employee_id: currentUser.id, ...data, condition_status: buruk.length ? 'PERLU_PERBAIKAN' : 'LAYAK', notes: buruk.length ? `Temuan TIDAK BAIK: ${buruk.join(', ')}` : 'Semua item BAIK', checklist: items.map((item, i) => ({ item, status: jwb[i] ? 'BAIK' : 'TIDAK BAIK' })), submitted_at: new Date().toISOString() });
+        const ok = await kirimAtauAntre('p2h_reports', { employee_id: currentUser.id, ...data, condition_status: buruk.length ? 'PERLU_PERBAIKAN' : 'LAYAK', notes: buruk.length ? `Temuan TIDAK BAIK: ${buruk.join(', ')}` : 'Semua item BAIK', checklist: items.map((item, i) => ({ item, status: jwb[i] ? 'BAIK' : 'TIDAK BAIK' })), photo: buruk.length ? foto() : null, submitted_at: new Date().toISOString() });
         showToast(ok ? 'P2H Unit berhasil disimpan!' : 'Tidak ada sinyal. P2H disimpan offline & otomatis terkirim saat online.');
         back(2);
       } catch (e) { showToast('Gagal menyimpan P2H: ' + e.message); b.disabled = false; b.textContent = 'FINISH'; }
@@ -1248,8 +1287,9 @@ HAL.p2hPeriksa = {
 HAL.p2hDaftar = {
   async buka(el) {
     el.innerHTML = bilah({ judul: 'Daftar P2H Unit', warna: 'b2' }) + `<div class="page">${PUTAR}</div>`;
-    const { data } = await sb.from('p2h_reports').select('*').eq('employee_id', currentUser.id).order('submitted_at', { ascending: false }).limit(30);
-    el.querySelector('.page').innerHTML = (data || []).map(r => { const ok = r.condition_status === 'LAYAK'; return `<div class="card">${lt({ ikon: ok ? 'check_circle' : 'warning_amber', warna: ok ? '#4CAF50' : '#FF9800', judul: `${esc(r.unit_type || 'Unit')} • ${esc(r.unit_code)}`, sub: `${waktu(r.submitted_at)}\nStatus: ${esc(String(r.condition_status).replace(/_/g, ' '))} | HM: ${esc(r.hm_km || '-')}\n${esc(r.notes || '')}` })}</div>`; }).join('') || tengah('Belum ada riwayat P2H.');
+    const { data } = await sb.from('p2h_reports').select('id, unit_type, unit_code, hm_km, condition_status, notes, submitted_at, ada_foto').eq('employee_id', currentUser.id).order('submitted_at', { ascending: false }).limit(30);
+    el.querySelector('.page').innerHTML = (data || []).map(r => { const ok = r.condition_status === 'LAYAK'; return `<div class="card">${lt({ ikon: ok ? 'check_circle' : 'warning_amber', warna: ok ? '#4CAF50' : '#FF9800', judul: `${esc(r.unit_type || 'Unit')} • ${esc(r.unit_code)}`, sub: `${waktu(r.submitted_at)}\nStatus: ${esc(String(r.condition_status).replace(/_/g, ' '))} | HM: ${esc(r.hm_km || '-')}\n${esc(r.notes || '')}` })}${tombolLihat(r)}</div>`; }).join('') || tengah('Belum ada riwayat P2H.');
+    pasangLihat(el, 'p2h_reports');
   }
 };
 
@@ -1407,12 +1447,13 @@ HAL.transport = {
 };
 const LABEL_LAYANAN = { OPEN: 'Menunggu', REQUESTED: 'Menunggu', PROGRESS: 'Diproses', CLOSED: 'Selesai', APPROVED: 'Disetujui', REJECTED: 'Ditolak', DONE: 'Selesai' };
 /** Riwayat permintaan milik sendiri beserta balasan admin. */
-async function muatRiwayat(el, tabel, judul, sub, kosong) {
-  const { data, error } = await sb.from(tabel).select('*').eq('employee_id', currentUser.id).order('created_at', { ascending: false }).limit(30);
+async function muatRiwayat(el, tabel, judul, sub, kosong, kolom = '*') {
+  const { data, error } = await sb.from(tabel).select(kolom).eq('employee_id', currentUser.id).order('created_at', { ascending: false }).limit(30);
   el.querySelector('[data-l]').innerHTML = error ? tengah('Gagal memuat riwayat. Cek koneksi internet.') : data.map(r => {
     const st = String(r.status).toUpperCase(), w = st === 'REJECTED' ? '#D92626' : /^(OPEN|REQUESTED)$/.test(st) ? '#EF6C00' : st === 'PROGRESS' ? '#0A84E3' : '#2E9E44';
-    return `<div class="card">${lt({ judul: esc(judul(r)), sub: `${esc(sub(r))}\n${waktu(r.created_at)}`, ekor: `<b style="width:auto;font-size:13px;font-weight:700;color:${w}">${esc(LABEL_LAYANAN[st] || r.status)}</b>` })}${r.reply ? `<div style="margin:0 14px 12px;padding:10px 12px;border-radius:10px;font-size:13px;white-space:pre-line;background:${rgba('#0A84E3', gelap() ? 0.3 : 0.08)}"><b>Balasan${r.handled_by_name ? ' ' + esc(r.handled_by_name) : ''}:</b> ${esc(r.reply)}</div>` : ''}</div>`;
+    return `<div class="card">${lt({ judul: esc(judul(r)), sub: `${esc(sub(r))}\n${waktu(r.created_at)}`, ekor: `<b style="width:auto;font-size:13px;font-weight:700;color:${w}">${esc(LABEL_LAYANAN[st] || r.status)}</b>` })}${r.reply ? `<div style="margin:0 14px 12px;padding:10px 12px;border-radius:10px;font-size:13px;white-space:pre-line;background:${rgba('#0A84E3', gelap() ? 0.3 : 0.08)}"><b>Balasan${r.handled_by_name ? ' ' + esc(r.handled_by_name) : ''}:</b> ${esc(r.reply)}</div>` : ''}${tombolLihat(r)}</div>`;
   }).join('') || tengah(kosong);
+  pasangLihat(el.querySelector('[data-l]'), tabel);
 }
 async function kirimForm(b, tabel, isi, pesan) {
   const teks = b.textContent;
@@ -1439,14 +1480,15 @@ HAL.carpool = {
 HAL.breakdown = {
   buka(el) {
     el.innerHTML = bilah({ judul: 'Breakdown Sarana', warna: 'b2' }) + `<div class="page"><div class="h" style="margin-bottom:16px">A. Unit Detail</div>${fld('No Lambung*', '<input name="hull" autocapitalize="characters" />')}${fld('No Polisi', '<input name="plat" autocapitalize="characters" />')}${fld('Jenis Unit', '<input name="tipe" />')}${fld('Odometer', '<input name="odo" inputmode="numeric" />')}
-      <div class="h" style="margin-bottom:16px">B. Breakdown Location</div>${fld('Lokasi Breakdown*', '<input name="lok" />')}<div class="h" style="margin-bottom:16px">C. Breakdown Type</div>${fld('Deskripsi Kerusakan*', '<textarea name="rusak" rows="2"></textarea>')}
+      <div class="h" style="margin-bottom:16px">B. Breakdown Location</div>${fld('Lokasi Breakdown*', '<input name="lok" />')}<div class="h" style="margin-bottom:16px">C. Breakdown Type</div>${fld('Deskripsi Kerusakan*', '<textarea name="rusak" rows="2"></textarea>')}${TOMBOL_FOTO}
       <div class="dua-kolom" style="margin-top:18px"><button type="button" class="btn merah" onclick="back()">BATAL</button><button type="button" class="btn b2">SIMPAN</button></div><div class="h">Laporan Saya</div><div data-l>${PUTAR}</div></div>`;
-    muatRiwayat(el, 'breakdown_reports', r => `${r.hull_no} • ${r.location}`, r => r.damage_desc, 'Belum ada laporan.');
+    muatRiwayat(el, 'breakdown_reports', r => `${r.hull_no} • ${r.location}`, r => r.damage_desc, 'Belum ada laporan.', 'id, hull_no, location, damage_desc, status, reply, handled_by_name, created_at, ada_foto');
+    const foto = isianFoto(el, 'Foto Kerusakan');
     const v = k => el.querySelector(`[name=${k}]`).value.trim();
     on(el, '.btn.b2', 'click', async b => {
       if (!v('hull') || !v('lok') || !v('rusak')) return showToast('Isi No Lambung, Lokasi, dan Kerusakan.');
       const n = new Date();
-      if (await kirimForm(b, 'breakdown_reports', { hull_no: v('hull').toUpperCase(), plate_no: v('plat').toUpperCase(), unit_type: v('tipe'), odometer: v('odo'), location: v('lok'), breakdown_date: tglISO(n), breakdown_time: jam(n), damage_desc: v('rusak') }, 'Laporan Breakdown Sarana tersimpan.')) back();
+      if (await kirimForm(b, 'breakdown_reports', { hull_no: v('hull').toUpperCase(), plate_no: v('plat').toUpperCase(), unit_type: v('tipe'), odometer: v('odo'), location: v('lok'), breakdown_date: tglISO(n), breakdown_time: jam(n), damage_desc: v('rusak'), photo: foto() }, 'Laporan Breakdown Sarana tersimpan.')) back();
     });
   }
 };
@@ -1613,6 +1655,35 @@ HAL.ipeakMateri = {
   }
 };
 
+// ==================== JADWAL KERJA (rooster yang diterbitkan dari dashboard) ====================
+const KODE_JADWAL = { S1: ['Shift 1', '07.00 - 15.00', '#FDE047'], S1L: ['Shift 1 (Jumat)', '07.00 - 19.00', '#FEF08A'], S2: ['Shift 2', '15.00 - 23.00', '#A3A3A3'], S2L: ['Shift 2 (Jumat)', '19.00 - 07.00', '#D4D4D4'], S3: ['Shift 3', '23.00 - 07.00', '#38BDF8'], OFF: ['Libur', '', '#FDBA74'], C: ['Cuti', '', '#4ADE80'], IND: ['Induksi setelah cuti', '', '#FDA4AF'] };
+HAL.jadwal = {
+  async buka(el, s) {
+    el.innerHTML = bilah({ judul: 'Jadwal Kerja', warna: 'b2' }) + `<div class="page">${PUTAR}</div>`;
+    const n = new Date(), kunci = 'myrep_jadwal_' + currentUser.id;
+    s.bln = new Date(n.getFullYear(), n.getMonth(), 1);
+    const { data, error } = await sb.from('myrep_rooster').select('tanggal, kode, unit, diterbitkan_at').eq('employee_id', currentUser.id).gte('tanggal', tglISO(s.bln)).order('tanggal', { ascending: true }).limit(200);
+    if (!error) simpan(kunci, data);
+    s.rows = error ? baca(kunci, null) : data; s.lama = !!error; // tanpa sinyal: pakai jadwal terakhir yang tersimpan
+    this.gambar(s);
+  },
+  gambar(s) {
+    const hal = s.el.querySelector('.page'), rows = s.rows || [], peta = Object.fromEntries(rows.map(r => [r.tanggal, r])), kini = new Date();
+    if (!rows.length) { hal.innerHTML = tengah(s.lama ? 'Gagal memuat jadwal. Cek koneksi internet.' : 'Jadwal Anda belum diterbitkan.<br />Jadwal tersedia untuk operator dan checker yang masuk rooster.'); return; }
+    const hari = (l, n) => { const d = new Date(kini.getFullYear(), kini.getMonth(), kini.getDate() + n), r = peta[tglISO(d)], k = KODE_JADWAL[r?.kode] || [r?.kode || 'Belum ada jadwal', '', '#E5E7EB']; return `<div class="card pad baris" style="gap:12px"><span style="min-width:44px;padding:10px 6px;border-radius:10px;text-align:center;font-weight:800;color:#111;background:${k[2]}">${esc(r?.kode || '-')}</span><div style="min-width:0"><small style="color:var(--muted)">${l}, ${tglID(d)}</small><div style="font-weight:700">${esc(k[0])}${k[1] ? ` • ${k[1]}` : ''}</div>${r?.unit && !['OFF', 'C'].includes(r.kode) ? `<small style="color:var(--muted)">Unit ${esc(r.unit)}</small>` : ''}</div></div>`; };
+    const cuti = rows.find(r => r.kode === 'C' && r.tanggal >= tglISO(kini)), akhirCuti = cuti && rows.slice(rows.indexOf(cuti)).findIndex(r => r.kode !== 'C');
+    const sampai = cuti && rows[akhirCuti < 0 ? rows.length - 1 : rows.indexOf(cuti) + akhirCuti - 1], id = t => t.split('-').reverse().join('/');
+    const thn = s.bln.getFullYear(), bl = s.bln.getMonth(), kosong = (s.bln.getDay() + 6) % 7, jumlah = new Date(thn, bl + 1, 0).getDate(), awal = s.bln <= new Date(kini.getFullYear(), kini.getMonth(), 1), akhir = tglISO(new Date(thn, bl + 1, 1)) > rows[rows.length - 1].tanggal;
+    hal.innerHTML = `${s.lama ? '<div class="antre">Tanpa sinyal. Menampilkan jadwal yang tersimpan di HP.</div>' : ''}${hari('Hari ini', 0)}${hari('Besok', 1)}
+      ${cuti ? `<div class="card pad">Cuti berikutnya: <b style="font-weight:700">${id(cuti.tanggal)} - ${id(sampai.tanggal)}</b></div>` : ''}
+      <div class="card" style="padding:12px"><div class="baris" style="justify-content:space-between;margin-bottom:8px"><button type="button" class="ibtn" aria-label="Bulan sebelumnya" data-g="-1" ${awal ? 'disabled style="opacity:.3"' : ''}>${ic('chevron_left')}</button><b style="font-weight:700">${BULAN[bl]} ${thn}</b><button type="button" class="ibtn" aria-label="Bulan berikutnya" data-g="1" ${akhir ? 'disabled style="opacity:.3"' : ''}>${ic('chevron_right')}</button></div>
+      <div class="kal">${['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(h => `<small>${h}</small>`).join('')}${'<i></i>'.repeat(kosong)}${Array.from({ length: jumlah }, (_, i) => { const t = tglISO(new Date(thn, bl, i + 1)), k = peta[t]?.kode; return `<span class="${t === tglISO(kini) ? 'kini' : ''}" style="${k ? `background:${KODE_JADWAL[k]?.[2] || '#E5E7EB'};color:#111` : ''}">${i + 1}<b>${esc(k || '')}</b></span>`; }).join('')}</div></div>
+      <div class="card pad" style="font-size:12.5px">${Object.entries(KODE_JADWAL).map(([k, v]) => `<div class="baris" style="gap:8px;padding:3px 0"><span style="width:40px;text-align:center;border-radius:6px;font-weight:700;color:#111;background:${v[2]}">${k}</span>${v[0]}${v[1] ? `, ${v[1]}` : ''}</div>`).join('')}</div>
+      <div style="text-align:center;font-size:12px;color:var(--muted)">Diterbitkan ${waktu(rows[0].diterbitkan_at)}. Jadwal bisa berubah mengikuti arahan pengawas.</div>`;
+    on(hal, '[data-g]', 'click', b => { s.bln = new Date(thn, bl + +b.dataset.g, 1); this.gambar(s); });
+  }
+};
+
 // ==================== PERINGATAN (khusus pengawas) ====================
 HAL.peringatan = {
   buka(el, s) {
@@ -1692,11 +1763,11 @@ TAB.profil = {
     this.el.innerHTML = bilah({ judul: 'Profil', kembali: false, aksi: tombolBar('qr_code_2_rounded', 'Barcode / QR ID', `onclick="push('qr')"`) }) + `<div class="page">
       <div class="card pad baris" style="gap:14px;margin-bottom:12px"><span style="width:64px;height:64px;border-radius:16px;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:${rgba(t.primary, 0.12)}">${foto ? `<img src="${esc(foto)}" alt="" style="width:100%;height:100%;object-fit:cover" />` : ic('person_rounded', 'var(--tint)', 36)}</span><div style="min-width:0"><b style="font-size:17px;font-weight:700">${esc(nama())}</b><div style="font-size:12.5px;color:var(--muted);margin:2px 0 4px">${esc(nrp())} • ${esc(dept())}</div><span class="pil" style="font-size:10.5px;border-radius:8px;white-space:normal;background:${rgba(t.accent, gelap() ? 0.35 : 0.12)};color:${gelap() ? '#fff' : t.accent}">${esc(jabatan().toUpperCase())}</span></div></div>
       <div class="dua-kolom"><button type="button" class="btn" data-a="sandi">${ic('lock_outline_rounded')}Kata Sandi</button><button type="button" class="btn garis" data-a="data">${ic('badge_outlined')}Data Saya</button></div>
-      <div class="h">Tampilan &amp; Pengingat</div><div class="card">${aksi('tema', 'palette_outlined', 'Tema Warna', t.nama.replace('&', '&amp;'), `<span class="ekor">${bulat(t.primary, 16)}${bulat(t.accent, 12)}${ic('chevron_right_rounded')}</span>`)}${saklar('gelap', 'dark_mode_outlined', 'Mode Gelap', 'Nyaman dipakai saat shift malam', gelap())}${saklar('bio', 'fingerprint', 'Login Face ID / Sidik Jari', 'Aktifkan masuk cepat memakai biometrik HP', localStorage.getItem('myrep_bio_enabled') === '1')}${aksi('sandi', 'password_outlined', 'Ganti Kata Sandi', 'Perbarui kata sandi akun Anda', PANAH)}${aksi('ingat', 'notifications_active_outlined', 'Pengingat Shift', 'Atur pengingat FTW &amp; pulang', PANAH)}</div>
+      <div class="h">Tampilan &amp; Pengingat</div><div class="card">${aksi('tema', 'palette_outlined', 'Tema Warna', t.nama.replace('&', '&amp;'), `<span class="ekor">${bulat(t.primary, 16)}${bulat(t.accent, 12)}${ic('chevron_right_rounded')}</span>`)}${saklar('gelap', 'dark_mode_outlined', 'Mode Gelap', 'Nyaman dipakai saat shift malam', gelap())}${saklar('bio', 'fingerprint', 'Login Face ID / Sidik Jari', 'Aktifkan masuk cepat memakai biometrik HP', localStorage.getItem('myrep_bio_enabled') === '1')}${saklar('notif', 'notifications', 'Notifikasi HP', 'Persetujuan absen, balasan, materi, dan jadwal', notifAktif())}${aksi('sandi', 'password_outlined', 'Ganti Kata Sandi', 'Perbarui kata sandi akun Anda', PANAH)}${aksi('ingat', 'notifications_active_outlined', 'Pengingat Shift', 'Atur pengingat FTW &amp; pulang', PANAH)}</div>
       <div class="h">Aplikasi</div><div class="card">${aksi('saran', 'campaign_outlined', 'Masukan &amp; Saran', 'Bantu kami meningkatkan aplikasi')}${aksi('bagi', 'share_outlined', 'Bagikan Aplikasi', 'Salin tautan aplikasi')}${aksi('baru', 'system_update_rounded', 'Cek Pembaruan', 'Pastikan memakai versi terbaru')}${aksi('tentang', 'info_outline_rounded', 'Tentang Aplikasi', 'Informasi versi &amp; pengembang')}</div>
       <button type="button" class="btn garis" style="margin-top:18px;color:#DC2626;border-color:#FCA5A5;background:${gelap() ? 'none' : '#FEF2F2'}" onclick="logout()">${ic('logout_rounded')}Keluar Akun</button><div style="text-align:center;color:var(--muted);font-size:12px;margin-top:12px">Versi ${APP_VERSION}</div></div>`;
     on(this.el, '[data-a]', 'click', b => PROFIL[b.dataset.a]());
-    on(this.el, '[data-s]', 'change', x => x.dataset.s === 'gelap' ? (localStorage.setItem('myrep_dark', x.checked ? '1' : '0'), pasangTema(), this.lanjut()) : onToggleBio(x));
+    on(this.el, '[data-s]', 'change', x => x.dataset.s === 'gelap' ? (localStorage.setItem('myrep_dark', x.checked ? '1' : '0'), pasangTema(), this.lanjut()) : x.dataset.s === 'notif' ? ubahNotif(x) : onToggleBio(x));
   }
 };
 const PROFIL = {
@@ -1763,6 +1834,47 @@ HAL.pengingat = {
     });
   }
 };
+
+// ==================== NOTIFIKASI HP (web push) ====================
+const bisaNotif = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const notifAktif = () => bisaNotif() && Notification.permission === 'granted' && localStorage.getItem('myrep_notif') === '1';
+const dariB64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function daftarNotif() {
+  await navigator.serviceWorker.register('/sw.js');
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) {
+    const r = await fetch(SUPABASE_URL + '/functions/v1/kirim-notifikasi'), d = await r.json();
+    if (!r.ok || !d.kunci) throw new Error('server notifikasi belum siap.');
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: dariB64(d.kunci) });
+  }
+  const { endpoint, keys } = sub.toJSON(), { error } = await sb.rpc('notif_daftar_web', { p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth });
+  if (error) throw new Error(error.message);
+  localStorage.setItem('myrep_notif', '1');
+}
+async function lepasNotif() {
+  localStorage.removeItem('myrep_notif');
+  if (!bisaNotif()) return;
+  const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
+  if (!sub) return;
+  await sb.rpc('notif_lepas', { p_kunci: sub.endpoint });
+  await sub.unsubscribe();
+}
+/** Dipanggil tiap aplikasi dibuka, supaya pendaftaran mengikuti akun yang sedang masuk. */
+async function segarkanNotifWeb() { if (notifAktif()) try { await daftarNotif(); } catch (e) { console.warn('Notifikasi:', e); } }
+async function ubahNotif(chk) {
+  if (!chk.checked) { await lepasNotif().catch(() => {}); showToast('Notifikasi HP dimatikan.'); return; }
+  const batal = isi => { chk.checked = false; dialog({ judul: 'Notifikasi HP', isi, aksi: [{ t: 'Tutup' }] }); };
+  if (!bisaNotif()) return batal(/iPhone|iPad/.test(navigator.userAgent)
+    ? 'Di iPhone, notifikasi hanya bisa dipakai bila My REP dipasang di Layar Utama (iOS 16.4 ke atas).<br /><br />Buka My REP di Safari, tekan tombol Bagikan, pilih <b>Tambahkan ke Layar Utama</b>, lalu buka My REP dari ikonnya dan nyalakan lagi di sini.'
+    : 'Browser ini tidak mendukung notifikasi.');
+  if (await Notification.requestPermission() !== 'granted') return batal('Izin notifikasi belum diberikan. Buka Pengaturan HP, pilih Notifikasi, lalu izinkan My REP.');
+  try { await daftarNotif(); showToast('Notifikasi HP aktif.'); } catch (e) { chk.checked = false; showToast('Gagal mengaktifkan notifikasi: ' + (e.message || e)); }
+}
+navigator.serviceWorker?.addEventListener('message', e => {
+  if (e.data !== 'buka-info' || !TAB.info.el) return;
+  if (tumpuk.length) { tabAktif === 'info' || TAB[tabAktif].el.classList.add('hidden'); tabAktif = 'info'; back(tumpuk.length); setTimeout(() => bukaTab('info'), 50); } else bukaTab('info');
+});
 
 // ==================== GERBANG PERANGKAT ====================
 let gateTimer = null;
@@ -1865,7 +1977,11 @@ async function loadProfile() {
   pengawas = baca('myrep_pengawas_' + currentUser.id, false);
 }
 async function masuk(user) { currentUser = user; await loadProfile(); await checkDeviceGate(); }
-async function logout() { await sb.auth.signOut(); location.reload(); }
+async function logout() {
+  // Paling lama 4 detik, supaya tetap bisa keluar saat sinyal buruk.
+  await Promise.race([lepasNotif().catch(() => {}), new Promise(ok => setTimeout(ok, 4000))]);
+  await sb.auth.signOut(); location.href = '/';
+}
 
 async function init() {
   localStorage.removeItem('myrep_saved_pwd'); // hapus password yang pernah disimpan versi lama
