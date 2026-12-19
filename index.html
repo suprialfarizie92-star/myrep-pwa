@@ -443,7 +443,7 @@ const KALIMAT_HARIAN = [
   "Semangat berkarya dengan budaya kerja aman dan jujur."
 ];
 
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.0.1';
 const SUPABASE_URL = 'https://kjbsmftecmltintlcfgc.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtqYnNtZnRlY21sdGludGxjZmdjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0NTc1MTEsImV4cCI6MjExMDAzMzUxMX0.CRToeONIvpPRexrLezJnnE5ANwx2qeBmlA-E3QBR1No';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -777,7 +777,7 @@ const MENU = () => {
   const { primary: p, accent: a } = tema();
   return [
     ['Layanan Utama', [['Absensi', 'event_available_rounded', p, 'absensi'], ['FTW', 'fact_check_rounded', a, 'ftw'], ['P2H', 'build_circle_rounded', p, 'p2h'], ['SAP', 'health_and_safety_rounded', '#D92626', 'sap']]],
-    ['Operasional &amp; K3LH', [['Meeting', 'groups_rounded', p, 'meeting'], ['Transport', 'directions_bus_rounded', '#0284C7', 'transport'], ['Kebijakan K3LH', 'verified_user_rounded', '#15803D', 'k3lh'], ['Sosialisasi', 'draw_rounded', p, 'ttd'], ['Induksi', 'co_present_rounded', '#D97706', 'induksi'], ['Komitmen Karyawan', 'handshake_rounded', '#0F766E', 'pakta'], ['Bantuan', 'support_agent_rounded', p, 'bantuan'], ['Refresh K3LH', 'menu_book_rounded', '#4F46E5', 'ipeak']]],
+    ['Operasional &amp; K3LH', [['Meeting', 'groups_rounded', p, 'meeting'], ['Transport', 'directions_bus_rounded', '#0284C7', 'transport'], ['Kebijakan K3LH', 'verified_user_rounded', '#15803D', 'k3lh'], ['Sosialisasi', 'draw_rounded', p, 'ttd'], ['Induksi', 'co_present_rounded', '#D97706', 'induksi'], ['Komitmen Karyawan', 'handshake_rounded', '#0F766E', 'pakta'], ['Bantuan', 'support_agent_rounded', p, 'bantuan'], ['Refresh K3LH', 'menu_book_rounded', '#4F46E5', 'ipeak'], ...(bisaPerbaikan() ? [['Perbaikan Unit', 'build_circle_rounded', '#D97706', 'perbaikan']] : [])]],
     ...(pengawas ? [['Pengawas', [['Peringatan', 'notifications_active_outlined', '#D92626', 'peringatan']]]] : []),
     ['Info Pribadi', [['ATR Pribadi', 'access_time_filled_rounded', p, 'atr'], ['Jadwal Kerja', 'calendar_month', '#0284C7', 'jadwal'], ['Kesehatan', 'medical_information_rounded', a, 'kesehatan', 'baru']]]
   ];
@@ -1488,7 +1488,12 @@ HAL.breakdown = {
     on(el, '.btn.b2', 'click', async b => {
       if (!v('hull') || !v('lok') || !v('rusak')) return showToast('Isi No Lambung, Lokasi, dan Kerusakan.');
       const n = new Date();
-      if (await kirimForm(b, 'breakdown_reports', { hull_no: v('hull').toUpperCase(), plate_no: v('plat').toUpperCase(), unit_type: v('tipe'), odometer: v('odo'), location: v('lok'), breakdown_date: tglISO(n), breakdown_time: jam(n), damage_desc: v('rusak'), photo: foto() }, 'Laporan Breakdown Sarana tersimpan.')) back();
+      b.disabled = true;
+      try {
+        const ok = await kirimAtauAntre('breakdown_reports', { employee_id: currentUser.id, ...{ hull_no: v('hull').toUpperCase(), plate_no: v('plat').toUpperCase(), unit_type: v('tipe'), odometer: v('odo'), location: v('lok'), breakdown_date: tglISO(n), breakdown_time: jam(n), damage_desc: v('rusak'), photo: foto() } });
+        showToast(ok ? 'Laporan Breakdown Sarana tersimpan.' : 'Tidak ada sinyal. Laporan Breakdown disimpan di HP & otomatis terkirim saat online.');
+        back();
+      } catch (e) { showToast('Gagal: ' + e.message); b.disabled = false; }
     });
   }
 };
@@ -1500,29 +1505,29 @@ async function tandaTangan(kode) {
   if (error) showToast('Gagal menandatangani: ' + error.message);
   return !error;
 }
-HAL.k3lh = {
+// Isi kebijakan diatur dari dashboard. Versi baru punya kode baru, jadi otomatis perlu ditandatangani lagi.
+const layarKebijakan = (jenis, judul, warna) => ({
   buka(el, s) {
-    const poin = ['Rencana perancangan, perubahan, dan modifikasi terhadap sarana prasarana, instalasi, dan peralatan pertambangan, proses pembelian serta pengelolaan jasa pertambangan harus mempertimbangkan aspek keselamatan pertambangan, lingkungan hidup, dan energi.', 'Bahaya, risiko, dan peluang keselamatan pertambangan, aspek dan dampak lingkungan, melakukan konservasi energi dengan efektif dengan menjamin ketersediaan informasi dan sumber daya yang diperlukan.', 'Akuntabilitas karyawan dalam aspek keselamatan pertambangan, lingkungan hidup, dan energi ditingkatkan dengan partisipasi, konsultasi, dan pemenuhan kompetensi.'];
-    el.innerHTML = bilah({ judul: 'Kebijakan KP, LH &amp; Energi', warna: 'b3' }) + `<div class="page">${poin.map(p => `<div style="display:flex;gap:10px;margin-bottom:12px">${ic('check', '#9E9E9E', 20)}<span>${p}</span></div>`).join('')}<p>Kebijakan ini dibuat untuk dilaksanakan oleh seluruh karyawan, mitra kerja, dan pihak berkepentingan lainnya di wilayah operasional perusahaan.</p><div class="card" style="padding:16px;text-align:center;margin-top:20px">Saya telah menerima, mengetahui, dan memahami Kebijakan Keselamatan Pertambangan (K3 &amp; KO), Lingkungan Hidup, &amp; Energi Perusahaan<div data-t style="margin-top:16px"></div></div></div>`;
-    this.cek(s);
+    el.innerHTML = `<div data-bar style="display:contents">${bilah({ judul, warna })}</div><div class="page">${PUTAR}</div>`;
+    this.muat(s);
   },
-  async cek(s) {
-    const { data } = await ambilTtd(), ada = data?.find(r => r.policy_code === 'K3LH_2026_V1'), t = s.el.querySelector('[data-t]');
-    t.innerHTML = ada ? `<b style="color:#2E9E44">* Digitally Signed *</b><div style="margin-top:4px">${esc(nrp())} - ${esc(nama().toUpperCase())}</div><div style="color:var(--muted)">${waktu(ada.signed_at)}</div>` : `<button type="button" class="btn">${ic('draw')}Setuju &amp; Tandatangani Digital</button>`;
-    on(t, '.btn', 'click', async b => { b.disabled = true; await tandaTangan('K3LH_2026_V1'); this.cek(s); });
+  async muat(s) {
+    const [k, t] = await Promise.all([sb.from('myrep_kebijakan').select('kode, judul, isi, pernyataan').eq('jenis', jenis).eq('aktif', true).maybeSingle(), ambilTtd()]);
+    const hal = s.el.querySelector('.page'), d = k.data;
+    if (k.error || t.error || !d) {
+      hal.innerHTML = tengah(k.error || t.error ? 'Gagal memuat isi. Cek koneksi internet.' : 'Isinya belum diterbitkan.') + '<button type="button" class="btn garis" data-ulang>Coba Lagi</button>';
+      on(hal, '[data-ulang]', 'click', () => { hal.innerHTML = PUTAR; this.muat(s); });
+      return;
+    }
+    s.el.querySelector('[data-bar]').innerHTML = bilah({ judul: esc(d.judul), warna });
+    const ada = t.data.find(r => r.policy_code === d.kode);
+    hal.innerHTML = d.isi.split('\n').map(x => x.trim()).filter(Boolean).map(x => x.startsWith('- ') ? `<div style="display:flex;gap:10px;margin-bottom:12px">${ic('check', '#9E9E9E', 20)}<span>${esc(x.slice(2))}</span></div>` : `<p style="margin:0 0 12px;line-height:1.5">${esc(x)}</p>`).join('')
+      + `<div class="card" style="padding:16px;text-align:center;margin-top:8px">${d.pernyataan ? `<div style="margin-bottom:16px">${esc(d.pernyataan)}</div>` : ''}${ada ? `<b style="color:#2E9E44">* Digitally Signed *</b><div style="margin-top:4px">${esc(nrp())} - ${esc(nama().toUpperCase())}</div><div style="color:var(--muted)">${waktu(ada.signed_at)}</div>` : `<button type="button" class="btn" data-ttd>${ic('draw')}Setuju &amp; Tandatangani Digital</button>`}</div>`;
+    on(hal, '[data-ttd]', 'click', async b => { b.disabled = true; if (await tandaTangan(d.kode)) this.muat(s); else b.disabled = false; });
   }
-};
-HAL.pakta = {
-  buka(el, s) {
-    el.innerHTML = bilah({ judul: 'Komitmen Karyawan', warna: 'b2' }) + '<div class="page"><div class="card" style="padding:16px;line-height:1.5;margin-bottom:16px">Saya berkomitmen menjaga kejujuran data absensi, tidak memanipulasi lokasi GPS, tidak menitipkan absen, serta mematuhi seluruh peraturan perusahaan dan K3LH.</div><div data-t></div></div>';
-    this.cek(s);
-  },
-  async cek(s) {
-    const { data } = await ambilTtd(), ada = data?.find(r => r.policy_code === 'PAKTA_INTEGRITAS_2026'), t = s.el.querySelector('[data-t]');
-    t.innerHTML = ada ? `<div class="card" style="background:${gelap() ? 'rgba(76,175,80,.2)' : '#E8F5E9'}">${lt({ ikon: 'verified', warna: '#4CAF50', judul: '* Digitally Signed *', sub: `${esc(nrp())} - ${esc(nama())}\n${waktu(ada.signed_at)}` })}</div>` : '<button type="button" class="btn">Tandatangani Komitmen</button>';
-    on(t, '.btn', 'click', async b => { b.disabled = true; await tandaTangan('PAKTA_INTEGRITAS_2026'); this.cek(s); });
-  }
-};
+});
+HAL.k3lh = layarKebijakan('K3LH', 'Kebijakan K3LH', 'b3');
+HAL.pakta = layarKebijakan('PAKTA', 'Komitmen Karyawan', 'b2');
 // Materi dan soal induksi diisi dari dashboard. Soal terbuka setelah semua materi dinyatakan telah dibaca (dijaga server).
 async function dataInduksi() {
   const [m, h] = await Promise.all([sb.from('ipeak_materials').select('*').eq('active', true).order('created_at', { ascending: true }), sb.from('ipeak_results').select('material_id, score, passed, created_at').eq('employee_id', currentUser.id).order('created_at', { ascending: false })]);
@@ -1685,6 +1690,42 @@ HAL.jadwal = {
 };
 
 // ==================== PERINGATAN (khusus pengawas) ====================
+// Temuan TIDAK BAIK dari P2H sebagai daftar kerja tim Plant; haknya dijaga server (p2h_tugas, p2h_tindak).
+const bisaPerbaikan = () => pengawas || /^plant/i.test(dept());
+HAL.perbaikan = {
+  buka(el, s) {
+    Object.assign(s, { rows: [], selesai: false });
+    el.innerHTML = bilah({ judul: 'Perbaikan Unit', warna: 'b3', aksi: tombolBar('refresh', 'Muat ulang', 'data-segar') }) + `<div class="page">${PUTAR}</div>`;
+    on(el, '[data-segar]', 'click', () => this.muat(s));
+    this.muat(s);
+  },
+  async muat(s) {
+    const { data, error } = await sb.rpc('p2h_tugas');
+    if (error) { s.el.querySelector('.page').innerHTML = tengah('Gagal memuat daftar perbaikan. Cek koneksi internet.'); return; }
+    s.rows = data; this.daftar(s);
+  },
+  daftar(s) {
+    const hal = s.el.querySelector('.page'), beres = r => r.status === 'CLOSED', L = { OPEN: ['Menunggu', '#D92626'], PROGRESS: ['Dikerjakan', '#EF6C00'], CLOSED: ['Selesai', '#2E9E44'] };
+    hal.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px"><button type="button" class="chip ${s.selesai ? '' : 'on'}" data-s="">Belum selesai (${s.rows.filter(r => !beres(r)).length})</button><button type="button" class="chip ${s.selesai ? 'on' : ''}" data-s="1">Selesai 14 hari terakhir</button></div>`
+      + (s.rows.map((r, i) => [r, i]).filter(([r]) => beres(r) === s.selesai).map(([r, i]) => `<div class="card">${lt({ ikon: beres(r) ? 'check_circle' : 'build_circle_rounded', warna: L[r.status][1], kls: 'tebal', judul: `${esc(r.unit_code)} • ${esc(r.unit_type || 'Unit')}`, sub: `${esc(r.notes || '')}\n${[waktu(r.submitted_at), esc(r.pelapor || ''), r.hm_km && 'HM/KM ' + esc(r.hm_km)].filter(Boolean).join(' • ')}\n${L[r.status][0]}${r.handled_by_name ? ' oleh ' + esc(r.handled_by_name) : ''}${r.reply ? ': ' + esc(r.reply) : ''}`, ekor: PANAH, attr: `data-i="${i}"` })}</div>`).join('') || tengah('Tidak ada temuan P2H di sini.'));
+    on(hal, '[data-s]', 'click', b => { s.selesai = !!b.dataset.s; this.daftar(s); });
+    on(hal, '[data-i]', 'click', b => this.tindak(s, s.rows[b.dataset.i]));
+  },
+  async tindak(s, r) {
+    const ubah = status => async t => {
+      const catatan = t.querySelector('textarea').value.trim();
+      if (status === 'CLOSED' && !catatan) { showToast('Isi dulu perbaikan yang sudah dilakukan.'); return false; }
+      const { error } = await sb.rpc('p2h_tindak', { p_id: r.id, p_status: status, p_catatan: catatan });
+      if (error) { showToast('Gagal: ' + error.message); return false; }
+      return 'ok';
+    };
+    const hasil = await dialog({
+      judul: esc(r.unit_code), isi: `<div style="white-space:pre-line;margin-bottom:12px">${esc(r.notes || '')}</div>${tombolLihat(r)}${fld('Perbaikan yang dilakukan', `<textarea rows="3" maxlength="600">${esc(r.reply || '')}</textarea>`)}`,
+      siap: t => pasangLihat(t, 'p2h_reports'), aksi: [{ t: 'Tutup' }, { t: 'DIKERJAKAN', fn: ubah('PROGRESS') }, { t: 'SELESAI', kls: 'isi', fn: ubah('CLOSED') }]
+    });
+    if (hasil === 'ok') { showToast('Tersimpan. Pelapor diberi tahu.'); this.muat(s); }
+  }
+};
 HAL.peringatan = {
   buka(el, s) {
     el.innerHTML = bilah({ judul: 'Peringatan', warna: 'b3', aksi: tombolBar('refresh', 'Muat ulang', 'data-segar') }) + `<div class="page">${PUTAR}</div>`;
@@ -1798,6 +1839,7 @@ const PROFIL = {
           if (kurang) return salah(kurang[1]);
           salah('');
           if (!await dialog({ judul: 'Konfirmasi', isi: 'Apakah Anda yakin ingin mengganti kata sandi akun ini?<br /><br />Pastikan Anda sudah mencatat kata sandi baru Anda.', aksi: [{ t: 'Cek Lagi' }, { t: 'Ya, Ganti', kls: 'isi', v: true }] })) return false;
+          if (await sandiBocor(v)) return salah('Kata sandi ini pernah bocor di internet, jadi mudah ditebak. Pakai kata sandi lain.');
           const { error } = await sb.auth.updateUser({ password: v });
           if (error) return salah('Gagal mengubah kata sandi: ' + error.message);
           showToast('Kata sandi berhasil diperbarui!');
@@ -1806,6 +1848,14 @@ const PROFIL = {
     });
   }
 };
+// Yang dikirim hanya 5 huruf pertama sidik SHA-1, jadi kata sandinya tidak keluar dari HP. Gagal menghubungi = tidak menghalangi.
+async function sandiBocor(sandi) {
+  try {
+    const h = [...new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(sandi)))].map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+    const r = await fetch('https://api.pwnedpasswords.com/range/' + h.slice(0, 5), { headers: { 'Add-Padding': 'true' }, referrerPolicy: 'no-referrer' });
+    return r.ok && (await r.text()).split(/\r?\n/).some(b => { const [x, n] = b.split(':'); return x === h.slice(5) && Number(n) > 0; });
+  } catch { return false; }
+}
 HAL.qr = {
   buka(el) {
     const t = isiQr();
