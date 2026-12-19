@@ -443,7 +443,7 @@ const KALIMAT_HARIAN = [
   "Semangat berkarya dengan budaya kerja aman dan jujur."
 ];
 
-const APP_VERSION = '1.0.1';
+const APP_VERSION = '1.0.3';
 const SUPABASE_URL = 'https://kjbsmftecmltintlcfgc.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtqYnNtZnRlY21sdGludGxjZmdjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0NTc1MTEsImV4cCI6MjExMDAzMzUxMX0.CRToeONIvpPRexrLezJnnE5ANwx2qeBmlA-E3QBR1No';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -728,11 +728,13 @@ function isianFoto(el, label) {
 }
 const TOMBOL_FOTO = '<button type="button" class="btn garis" data-foto></button><div data-prev></div>';
 /** Foto di riwayat baru diambil saat tombolnya ditekan. Tombol: [data-lihat="<id>"]. */
-const tombolLihat = r => r.ada_foto ? `<button type="button" class="tbtn" style="margin:0 14px 10px;color:var(--tint);font-weight:700" data-lihat="${esc(r.id)}">Lihat foto</button>` : '';
+const tombolLihat = r => [[r.ada_foto, '', 'Lihat foto'], [r.ada_foto_perbaikan, '1', 'Lihat foto sesudah perbaikan']].map(([ada, p, t]) => ada ? `<button type="button" class="tbtn" style="margin:0 14px 10px;color:var(--tint);font-weight:700" data-lihat="${esc(r.id)}" data-perbaikan="${p}">${t}</button>` : '').join('');
+const LABEL_PERBAIKAN = { OPEN: 'Menunggu', PROGRESS: 'Dikerjakan', CLOSED: 'Selesai' };
+const ringkasPerbaikan = r => `Perbaikan: ${LABEL_PERBAIKAN[r.status] || esc(r.status)}${r.handled_by_name ? ' oleh ' + esc(r.handled_by_name) : ''}${r.reply ? '. ' + esc(r.reply) : ''}`;
 const pasangLihat = (el, tabel) => on(el, '[data-lihat]', 'click', async b => {
-  const { data } = await sb.from(tabel).select('photo').eq('id', b.dataset.lihat).maybeSingle(), g = srcFoto(data?.photo);
+  const p = b.dataset.perbaikan, kolom = p ? 'repair_photo' : 'photo', { data } = await sb.from(tabel).select(kolom).eq('id', b.dataset.lihat).maybeSingle(), g = srcFoto(data?.[kolom]);
   if (!g) return showToast('Foto gagal dimuat. Cek koneksi internet.');
-  dialog({ judul: 'Foto Kerusakan', isi: `<img class="foto" src="${g}" alt="Foto kerusakan" />`, aksi: [{ t: 'Tutup' }] });
+  dialog({ judul: p ? 'Foto Sesudah Perbaikan' : 'Foto Kerusakan', isi: `<img class="foto" src="${g}" alt="Foto" />`, aksi: [{ t: 'Tutup' }] });
 });
 
 // ==================== RUMUS FATIGUE 1PAMA (362/362 baris cocok) ====================
@@ -1287,8 +1289,8 @@ HAL.p2hPeriksa = {
 HAL.p2hDaftar = {
   async buka(el) {
     el.innerHTML = bilah({ judul: 'Daftar P2H Unit', warna: 'b2' }) + `<div class="page">${PUTAR}</div>`;
-    const { data } = await sb.from('p2h_reports').select('id, unit_type, unit_code, hm_km, condition_status, notes, submitted_at, ada_foto').eq('employee_id', currentUser.id).order('submitted_at', { ascending: false }).limit(30);
-    el.querySelector('.page').innerHTML = (data || []).map(r => { const ok = r.condition_status === 'LAYAK'; return `<div class="card">${lt({ ikon: ok ? 'check_circle' : 'warning_amber', warna: ok ? '#4CAF50' : '#FF9800', judul: `${esc(r.unit_type || 'Unit')} • ${esc(r.unit_code)}`, sub: `${waktu(r.submitted_at)}\nStatus: ${esc(String(r.condition_status).replace(/_/g, ' '))} | HM: ${esc(r.hm_km || '-')}\n${esc(r.notes || '')}` })}${tombolLihat(r)}</div>`; }).join('') || tengah('Belum ada riwayat P2H.');
+    const { data } = await sb.from('p2h_reports').select('id, unit_type, unit_code, hm_km, condition_status, notes, submitted_at, ada_foto, status, reply, handled_by_name, ada_foto_perbaikan').eq('employee_id', currentUser.id).order('submitted_at', { ascending: false }).limit(30);
+    el.querySelector('.page').innerHTML = (data || []).map(r => { const ok = r.condition_status === 'LAYAK'; return `<div class="card">${lt({ ikon: ok ? 'check_circle' : 'warning_amber', warna: ok ? '#4CAF50' : '#FF9800', judul: `${esc(r.unit_type || 'Unit')} • ${esc(r.unit_code)}`, sub: `${waktu(r.submitted_at)}\nStatus: ${esc(String(r.condition_status).replace(/_/g, ' '))} | HM: ${esc(r.hm_km || '-')}\n${esc(r.notes || '')}` })}${r.status ? `<div style="margin:0 14px 12px;padding:10px 12px;border-radius:10px;font-size:13px;background:${rgba('#0A84E3', gelap() ? 0.3 : 0.08)}">${ringkasPerbaikan(r)}</div>` : ''}${tombolLihat(r)}</div>`; }).join('') || tengah('Belum ada riwayat P2H.');
     pasangLihat(el, 'p2h_reports');
   }
 };
@@ -1482,7 +1484,7 @@ HAL.breakdown = {
     el.innerHTML = bilah({ judul: 'Breakdown Sarana', warna: 'b2' }) + `<div class="page"><div class="h" style="margin-bottom:16px">A. Unit Detail</div>${fld('No Lambung*', '<input name="hull" autocapitalize="characters" />')}${fld('No Polisi', '<input name="plat" autocapitalize="characters" />')}${fld('Jenis Unit', '<input name="tipe" />')}${fld('Odometer', '<input name="odo" inputmode="numeric" />')}
       <div class="h" style="margin-bottom:16px">B. Breakdown Location</div>${fld('Lokasi Breakdown*', '<input name="lok" />')}<div class="h" style="margin-bottom:16px">C. Breakdown Type</div>${fld('Deskripsi Kerusakan*', '<textarea name="rusak" rows="2"></textarea>')}${TOMBOL_FOTO}
       <div class="dua-kolom" style="margin-top:18px"><button type="button" class="btn merah" onclick="back()">BATAL</button><button type="button" class="btn b2">SIMPAN</button></div><div class="h">Laporan Saya</div><div data-l>${PUTAR}</div></div>`;
-    muatRiwayat(el, 'breakdown_reports', r => `${r.hull_no} • ${r.location}`, r => r.damage_desc, 'Belum ada laporan.', 'id, hull_no, location, damage_desc, status, reply, handled_by_name, created_at, ada_foto');
+    muatRiwayat(el, 'breakdown_reports', r => `${r.hull_no} • ${r.location}`, r => r.damage_desc, 'Belum ada laporan.', 'id, hull_no, location, damage_desc, status, reply, handled_by_name, created_at, ada_foto, ada_foto_perbaikan');
     const foto = isianFoto(el, 'Foto Kerusakan');
     const v = k => el.querySelector(`[name=${k}]`).value.trim();
     on(el, '.btn.b2', 'click', async b => {
@@ -1690,7 +1692,7 @@ HAL.jadwal = {
 };
 
 // ==================== PERINGATAN (khusus pengawas) ====================
-// Temuan TIDAK BAIK dari P2H sebagai daftar kerja tim Plant; haknya dijaga server (p2h_tugas, p2h_tindak).
+// Breakdown dan temuan P2H sebagai daftar kerja tim Plant; haknya dijaga server (perbaikan_tugas, perbaikan_tindak).
 const bisaPerbaikan = () => pengawas || /^plant/i.test(dept());
 HAL.perbaikan = {
   buka(el, s) {
@@ -1700,28 +1702,29 @@ HAL.perbaikan = {
     this.muat(s);
   },
   async muat(s) {
-    const { data, error } = await sb.rpc('p2h_tugas');
+    const { data, error } = await sb.rpc('perbaikan_tugas');
     if (error) { s.el.querySelector('.page').innerHTML = tengah('Gagal memuat daftar perbaikan. Cek koneksi internet.'); return; }
     s.rows = data; this.daftar(s);
   },
   daftar(s) {
-    const hal = s.el.querySelector('.page'), beres = r => r.status === 'CLOSED', L = { OPEN: ['Menunggu', '#D92626'], PROGRESS: ['Dikerjakan', '#EF6C00'], CLOSED: ['Selesai', '#2E9E44'] };
+    const hal = s.el.querySelector('.page'), beres = r => r.status === 'CLOSED', W = { OPEN: '#D92626', PROGRESS: '#EF6C00', CLOSED: '#2E9E44' };
     hal.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px"><button type="button" class="chip ${s.selesai ? '' : 'on'}" data-s="">Belum selesai (${s.rows.filter(r => !beres(r)).length})</button><button type="button" class="chip ${s.selesai ? 'on' : ''}" data-s="1">Selesai 14 hari terakhir</button></div>`
-      + (s.rows.map((r, i) => [r, i]).filter(([r]) => beres(r) === s.selesai).map(([r, i]) => `<div class="card">${lt({ ikon: beres(r) ? 'check_circle' : 'build_circle_rounded', warna: L[r.status][1], kls: 'tebal', judul: `${esc(r.unit_code)} • ${esc(r.unit_type || 'Unit')}`, sub: `${esc(r.notes || '')}\n${[waktu(r.submitted_at), esc(r.pelapor || ''), r.hm_km && 'HM/KM ' + esc(r.hm_km)].filter(Boolean).join(' • ')}\n${L[r.status][0]}${r.handled_by_name ? ' oleh ' + esc(r.handled_by_name) : ''}${r.reply ? ': ' + esc(r.reply) : ''}`, ekor: PANAH, attr: `data-i="${i}"` })}</div>`).join('') || tengah('Tidak ada temuan P2H di sini.'));
+      + (s.rows.map((r, i) => [r, i]).filter(([r]) => beres(r) === s.selesai).map(([r, i]) => `<div class="card">${lt({ ikon: beres(r) ? 'check_circle' : 'build_circle_rounded', warna: W[r.status], kls: 'tebal', judul: `${esc(r.unit_code)} • ${r.tabel === 'p2h_reports' ? 'Temuan P2H' : 'Breakdown'}`, sub: `${[r.lokasi, r.uraian].filter(Boolean).map(esc).join(': ')}\n${[waktu(r.dilaporkan_at), esc(r.pelapor || ''), r.hm_km && 'HM/KM ' + esc(r.hm_km)].filter(Boolean).join(' • ')}\n${ringkasPerbaikan(r)}`, ekor: PANAH, attr: `data-i="${i}"` })}</div>`).join('') || tengah('Tidak ada Breakdown atau temuan P2H di sini.'));
     on(hal, '[data-s]', 'click', b => { s.selesai = !!b.dataset.s; this.daftar(s); });
     on(hal, '[data-i]', 'click', b => this.tindak(s, s.rows[b.dataset.i]));
   },
   async tindak(s, r) {
+    let foto;
     const ubah = status => async t => {
       const catatan = t.querySelector('textarea').value.trim();
       if (status === 'CLOSED' && !catatan) { showToast('Isi dulu perbaikan yang sudah dilakukan.'); return false; }
-      const { error } = await sb.rpc('p2h_tindak', { p_id: r.id, p_status: status, p_catatan: catatan });
+      const { error } = await sb.rpc('perbaikan_tindak', { p_tabel: r.tabel, p_id: r.id, p_status: status, p_catatan: catatan, p_foto: foto() });
       if (error) { showToast('Gagal: ' + error.message); return false; }
       return 'ok';
     };
     const hasil = await dialog({
-      judul: esc(r.unit_code), isi: `<div style="white-space:pre-line;margin-bottom:12px">${esc(r.notes || '')}</div>${tombolLihat(r)}${fld('Perbaikan yang dilakukan', `<textarea rows="3" maxlength="600">${esc(r.reply || '')}</textarea>`)}`,
-      siap: t => pasangLihat(t, 'p2h_reports'), aksi: [{ t: 'Tutup' }, { t: 'DIKERJAKAN', fn: ubah('PROGRESS') }, { t: 'SELESAI', kls: 'isi', fn: ubah('CLOSED') }]
+      judul: esc(r.unit_code), isi: `<div style="white-space:pre-line;margin-bottom:12px">${esc(r.uraian || '')}</div>${tombolLihat(r)}${fld('Perbaikan yang dilakukan', `<textarea rows="3" maxlength="600">${esc(r.reply || '')}</textarea>`)}${TOMBOL_FOTO}`,
+      siap: t => { pasangLihat(t, r.tabel); foto = isianFoto(t, 'Foto Sesudah Perbaikan'); }, aksi: [{ t: 'Tutup' }, { t: 'DIKERJAKAN', fn: ubah('PROGRESS') }, { t: 'SELESAI', kls: 'isi', fn: ubah('CLOSED') }]
     });
     if (hasil === 'ok') { showToast('Tersimpan. Pelapor diberi tahu.'); this.muat(s); }
   }
