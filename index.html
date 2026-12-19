@@ -436,7 +436,7 @@ const KALIMAT_HARIAN = [
   "Semangat berkarya dengan budaya kerja aman dan jujur."
 ];
 
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.4.0';
 const SUPABASE_URL = 'https://kjbsmftecmltintlcfgc.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtqYnNtZnRlY21sdGludGxjZmdjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0NTc1MTEsImV4cCI6MjExMDAzMzUxMX0.CRToeONIvpPRexrLezJnnE5ANwx2qeBmlA-E3QBR1No';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -1481,27 +1481,41 @@ HAL.pakta = {
     on(t, '.btn', 'click', async b => { b.disabled = true; await tandaTangan('PAKTA_INTEGRITAS_2026'); this.cek(s); });
   }
 };
-const INDUKSI = [
-  ['INDUCTION_SHE', 'Materi SHE', '#4CAF50', '1. Wajib APD lengkap di area operasional.<br />2. Patuhi batas kecepatan &amp; rambu tambang.<br />3. Lakukan P2H &amp; isi FTW setiap hari.'],
-  ['INDUCTION_CULTURE', 'Materi Culture', '#0A3D91', 'Menjunjung tinggi nilai integritas, kerja sama tim, keselamatan kerja, dan tanggung jawab operasional.'],
-  ['INDUCTION_EBEK', 'Materi Ebek', '#9E9E9E', 'Etika bisnis, kepatuhan prosedur kerja, dan pelaporan kondisi tidak aman tanpa ragu.'],
-  ['INDUCTION_DIGITAL', 'Materi Digital Technology', '#F5B400', 'Penggunaan aplikasi absensi geofencing, P2H digital, FTW online, dan pelaporan SAP secara jujur.']
-];
+// Materi dan soal induksi diisi dari dashboard. Soal terbuka setelah semua materi dinyatakan telah dibaca (dijaga server).
+async function dataInduksi() {
+  const [m, h] = await Promise.all([sb.from('ipeak_materials').select('*').eq('active', true).order('created_at', { ascending: true }), sb.from('ipeak_results').select('material_id, score, passed, created_at').eq('employee_id', currentUser.id).order('created_at', { ascending: false })]);
+  if (m.error || h.error) return null;
+  const materi = m.data.filter(x => x.jenis === 'INDUKSI').map(x => ({ ...x, dibaca: h.data.find(r => r.material_id === x.id && r.passed)?.created_at })), soal = m.data.find(x => x.jenis === 'SOAL_INDUKSI');
+  return { materi, soal, jumlah: materi.filter(x => x.dibaca).length, semua: materi.length > 0 && materi.every(x => x.dibaca), nilai: soal ? h.data.filter(r => r.material_id === soal.id) : [] };
+}
+const barisInduksi = (ikon, warna, judul, sub, ok, attr) => `<div class="card" style="margin-bottom:12px"><button type="button" class="lt" ${attr}><span style="width:44px;height:44px;border-radius:8px;background:${warna};display:flex;align-items:center;justify-content:center;flex-shrink:0">${ic(ikon, '#fff')}</span><div><b style="font-weight:600">${judul}</b><small>${sub}</small></div>${ok ? ic('check_circle', '#4CAF50') : PANAH}</button></div>`;
 HAL.induksi = {
   buka(el, s) {
-    s.ok = new Set();
-    el.innerHTML = bilah({ judul: 'Induction', warna: 'b2' }) + '<div class="kepala" style="text-align:center;font-size:16px">Penjelasan Detail<br />Induksi Karyawan</div><div class="page"><div data-l></div><button type="button" class="btn b2 bulat" style="margin-top:12px">History Nilai</button></div>';
-    on(el, '.btn', 'click', () => dialog({ judul: 'History Nilai Induksi', isi: INDUKSI.map(([k, t]) => `<div class="baris" style="padding:10px 0"><span style="flex:1">${t}</span><b style="font-weight:700;color:${s.ok.has(k) ? '#4CAF50' : '#9E9E9E'}">${s.ok.has(k) ? '100% (Lulus)' : 'Belum'}</b></div>`).join(''), aksi: [{ t: 'Tutup' }] }));
-    this.gambar(s); this.muat(s);
+    el.innerHTML = bilah({ judul: 'Induksi', warna: 'b2' }) + `<div class="kepala" style="text-align:center;font-size:16px">Penjelasan Detail<br />Induksi Karyawan</div><div class="page"><div data-l>${PUTAR}</div><button type="button" class="btn b2 bulat" style="margin-top:12px" data-riwayat>Riwayat Nilai</button></div>`;
+    on(el, '[data-riwayat]', 'click', () => s.d && dialog({ judul: 'Riwayat Nilai Induksi', isi: s.d.nilai.map(r => `<div class="baris" style="padding:10px 0"><span style="flex:1">${waktu(r.created_at)}</span><b style="font-weight:700;color:${r.passed ? '#4CAF50' : '#EF6C00'}">${r.score}% (${r.passed ? 'Lulus' : 'Belum lulus'})</b></div>`).join('') || 'Belum pernah mengerjakan soal induksi.', aksi: [{ t: 'Tutup' }] }));
+    this.muat(s);
   },
-  async muat(s) { const { data } = await ambilTtd(); if (data) s.ok = new Set(data.map(r => r.policy_code)); this.gambar(s); },
-  gambar(s) {
-    const l = s.el.querySelector('[data-l]');
-    l.innerHTML = INDUKSI.map(([k, t, w], i) => `<div class="card" style="margin-bottom:12px"><button type="button" class="lt" data-i="${i}"><span style="width:44px;height:44px;border-radius:8px;background:${w};display:flex;align-items:center;justify-content:center">${ic('menu_book', '#fff')}</span><div><b style="font-weight:600">${t}</b></div>${s.ok.has(k) ? ic('check_circle', '#4CAF50') : PANAH}</button></div>`).join('');
-    on(l, '[data-i]', 'click', b => {
-      const [kode, judul, , isi] = INDUKSI[b.dataset.i];
-      dialog({ judul, isi, aksi: [{ t: 'Tutup' }, ...(s.ok.has(kode) ? [] : [{ t: 'Tandai Selesai', kls: 'isi', fn: async () => { if (!await tandaTangan(kode)) return false; this.muat(s); } }])] });
-    });
+  lanjut(s) { this.muat(s); },
+  async muat(s) {
+    const d = s.d = await dataInduksi(), l = s.el.querySelector('[data-l]');
+    if (!d) { l.innerHTML = tengah('Gagal memuat induksi. Cek koneksi internet.'); return; }
+    const lulus = d.nilai.some(r => r.passed), top = Math.max(0, ...d.nilai.map(r => r.score));
+    l.innerHTML = barisInduksi('menu_book', '#4CAF50', 'Materi', d.materi.length ? `${d.jumlah} dari ${d.materi.length} materi sudah dibaca` : 'Belum ada materi dari admin', d.semua, 'data-materi')
+      + barisInduksi(d.semua ? 'checklist' : 'lock_outline', d.semua ? '#F5B400' : '#9E9E9E', 'Soal Induksi', lulus ? `Lulus • nilai ${top}%` : !d.semua ? 'Terkunci. Baca semua materi dulu.' : d.nilai.length ? `Belum lulus • nilai tertinggi ${top}%` : 'Belum dikerjakan', lulus, 'data-soal');
+    on(l, '[data-materi]', 'click', () => push('induksiMateri'));
+    on(l, '[data-soal]', 'click', () => !d.materi.length || !d.soal ? showToast('Induksi belum diisi oleh admin.') : !d.semua ? showToast(`Soal terbuka setelah semua materi dibaca. Sisa ${d.materi.length - d.jumlah} materi.`) : push('ipeakMateri', { m: d.soal }));
+  }
+};
+HAL.induksiMateri = {
+  buka(el, s) {
+    el.innerHTML = bilah({ judul: 'Materi Induksi', warna: 'b2' }) + `<div class="kepala" style="text-align:center;font-size:16px">Buka tiap materi, lalu nyatakan telah membaca di bagian paling bawah.</div><div class="page" data-l>${PUTAR}</div>`;
+    this.muat(s);
+  },
+  lanjut(s) { this.muat(s); },
+  async muat(s) {
+    const d = await dataInduksi(), l = s.el.querySelector('[data-l]');
+    l.innerHTML = !d ? tengah('Gagal memuat induksi. Cek koneksi internet.') : d.materi.map((x, i) => barisInduksi('menu_book', '#4CAF50', `${i + 1}. ${esc(x.title)}`, x.dibaca ? `Dibaca ${waktu(x.dibaca)}` : 'Belum dibaca', x.dibaca, `data-i="${i}"`)).join('') || tengah('Belum ada materi. Materi akan ditambahkan oleh admin.');
+    on(l, '[data-i]', 'click', b => push('ipeakMateri', { m: d.materi[b.dataset.i] }));
   }
 };
 HAL.ttd = {
@@ -1549,7 +1563,7 @@ HAL.ipeak = {
   },
   lanjut(s) { this.muat(s); },
   async muat(s) {
-    const [m, h] = await Promise.all([sb.from('ipeak_materials').select('*').eq('active', true).order('created_at', { ascending: false }), sb.from('ipeak_results').select('material_id, score, passed').eq('employee_id', currentUser.id)]);
+    const [m, h] = await Promise.all([sb.from('ipeak_materials').select('*').eq('active', true).eq('jenis', 'REFRESH').order('created_at', { ascending: false }), sb.from('ipeak_results').select('material_id, score, passed').eq('employee_id', currentUser.id)]);
     const l = s.el.querySelector('[data-l]');
     if (m.error) { l.innerHTML = tengah('Gagal memuat materi. Cek koneksi internet.'); return; }
     l.innerHTML = m.data.map((x, i) => {
@@ -1561,11 +1575,14 @@ HAL.ipeak = {
 };
 HAL.ipeakMateri = {
   async buka(el, s) {
-    const { m } = s.params, aman = /^https?:\/\//i.test(m.url || '');
+    const { m } = s.params, aman = /^https?:\/\//i.test(m.url || ''), induksi = m.jenis === 'INDUKSI', soalInduksi = m.jenis === 'SOAL_INDUKSI';
     s.jawab = {};
-    el.innerHTML = bilah({ judul: 'Materi Refresh K3LH', warna: 'ungu' }) + `<div class="page"><div class="card pad"><b style="font-size:17px">${esc(m.title)}</b>${m.description ? `<div style="white-space:pre-line;margin-top:8px;font-size:14px">${esc(m.description)}</div>` : ''}${aman ? `<a class="btn b2" style="margin-top:14px;text-decoration:none" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${ic('link')}Buka Materi</a>` : ''}</div><div data-l>${PUTAR}</div></div>`;
-    const { data, error } = await sb.rpc('ipeak_soal', { p_material: m.id }), l = el.querySelector('[data-l]');
+    el.innerHTML = bilah({ judul: induksi ? 'Materi Induksi' : soalInduksi ? 'Soal Induksi' : 'Materi Refresh K3LH', warna: induksi || soalInduksi ? 'b2' : 'ungu' }) + `<div class="page"><div class="card pad"><b style="font-size:17px">${esc(m.title)}</b>${m.description ? `<div style="white-space:pre-line;margin-top:8px;font-size:14px">${esc(m.description)}</div>` : ''}${aman ? `<a class="btn b2" style="margin-top:14px;text-decoration:none" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${ic('link')}Buka Materi</a>` : ''}</div><div data-l>${PUTAR}</div></div>`;
+    const l = el.querySelector('[data-l]');
+    if (induksi) return this.pernyataan(s, l, aman);
+    const { data, error } = await sb.rpc('ipeak_soal', { p_material: m.id });
     if (error) { l.innerHTML = tengah('Gagal memuat soal. Cek koneksi internet.'); return; }
+    if (soalInduksi && !data.length) { l.innerHTML = tengah('Soal belum diisi oleh admin.'); return; }
     l.innerHTML = (data.length ? `<div class="h">Kuis (nilai lulus ${m.pass_score}%)</div>` : '') + data.map((q, i) => `<div class="card pad"><b style="font-size:14px">${i + 1}. ${esc(q.question)}</b>${q.options.map((o, n) => `<label class="radio"><input type="radio" name="q${i}" data-q="${esc(q.id)}" value="${n}" />${esc(o)}</label>`).join('')}</div>`).join('') + `<button type="button" class="btn" data-kirim>${data.length ? 'KIRIM JAWABAN' : 'TANDAI SELESAI'}</button>`;
     on(l, '[data-q]', 'change', x => { s.jawab[x.dataset.q] = +x.value; });
     on(l, '[data-kirim]', 'click', async b => {
@@ -1577,6 +1594,21 @@ HAL.ipeakMateri = {
       const d = r.data;
       await dialog({ kunci: true, judul: d.lulus ? 'Selamat, Anda lulus!' : 'Belum lulus', isi: d.jumlah ? `Nilai Anda ${d.skor}% (${d.benar} dari ${d.jumlah} benar).${d.lulus ? '' : ` Nilai lulus ${d.batas}%. Pelajari lagi materinya, lalu coba ulang.`}` : 'Materi ditandai selesai.', aksi: [{ t: 'OK' }] });
       if (d.lulus && atasTumpuk() === s) back();
+    });
+  },
+  // Pernyataan telah membaca di bagian paling bawah materi.
+  pernyataan(s, l, adaTautan) {
+    const { m } = s.params;
+    if (m.dibaca) { l.innerHTML = `<div class="card">${lt({ ikon: 'verified', warna: '#4CAF50', judul: 'Anda sudah menyatakan telah membaca', sub: waktu(m.dibaca) })}</div>`; return; }
+    l.innerHTML = `<p style="text-align:center;margin:8px 0 12px">Saya (${esc(nrp())} - ${esc(nama())}) menyatakan telah membaca dan memahami materi ini.</p><button type="button" class="btn b2" data-baca ${adaTautan ? 'disabled' : ''}>SAYA TELAH MEMBACA</button>${adaTautan ? '<p data-ket style="text-align:center;font-size:12px;color:var(--muted);margin-top:8px">Tombol aktif setelah materi dibuka.</p>' : ''}`;
+    const t = l.querySelector('[data-baca]');
+    on(s.el, 'a.btn', 'click', () => { t.disabled = false; l.querySelector('[data-ket]')?.remove(); });
+    t.addEventListener('click', async () => {
+      t.disabled = true;
+      const r = await sb.rpc('ipeak_kirim', { p_material: m.id, p_jawaban: {} });
+      if (r.error) { t.disabled = false; return showToast('Gagal: ' + r.error.message); }
+      showToast('Pernyataan telah membaca sudah dicatat.');
+      if (atasTumpuk() === s) back();
     });
   }
 };
